@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name" translatable="false">Clip Bridge</string>
+    <string name="under_construction">Aplikacja jest w budowie.</string>
+    <string name="version">Wersja %1$s</string>
+</resources>
