@@ -126,7 +126,9 @@ class YtDlpEngine internal constructor(
     /** Pobiera najlepszy plan. Gdy plik przekroczył limit, próbuje niższej rozdzielczości. */
     private suspend fun fetch(info: MediaInfo, directory: File, onProgress: (EngineProgress) -> Unit): Source {
         val plans = FormatSelector.plans(info.formats, info.durationSec, maxFileBytes).take(MAX_PLANS)
+        info.formats.forEach { Log.d(TAG, "Format: ${it.summary}") }
         for ((position, plan) in plans.withIndex()) {
+            Log.i(TAG, "Wybór: ${plan.video.summary}; dźwięk: ${plan.audio?.summary}; konwersja: ${plan.convert}")
             if (freeBytes() < MIN_FREE_BYTES + 2 * (plan.estimatedBytes ?: 0)) {
                 throw DownloadException(ErrorCode.NO_SPACE)
             }
@@ -195,7 +197,7 @@ class YtDlpEngine internal constructor(
         return DownloadResult(
             file = target,
             thumbnail = MediaFiles.thumbnail(target, File(directory, "thumbnail.jpg")),
-            mediaType = if (source.plan.isGif) MediaType.GIF else MediaType.VIDEO_MP4,
+            mediaType = if (source.plan.video.isGif) MediaType.GIF else MediaType.VIDEO_MP4,
             sizeBytes = target.length(),
             durationSec = result.durationMs?.let { ((it + 500) / 1000).toInt() },
             width = result.width,
@@ -231,8 +233,5 @@ class YtDlpEngine internal constructor(
         const val MAX_POST_ITEMS = 10
         const val MAX_PLANS = 3
         const val MIN_FREE_BYTES = 50_000_000L
-
-        // X zamienia GIF-y w nieme filmy i trzyma je pod osobną ścieżką.
-        val DownloadPlan.isGif: Boolean get() = video.url.contains("video.twimg.com/tweet_video/")
     }
 }

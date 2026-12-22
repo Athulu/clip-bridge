@@ -33,8 +33,11 @@ object FormatSelector {
         durationSec: Double?,
         maxFileBytes: Long = MAX_FILE_BYTES,
     ): List<DownloadPlan> {
-        val videos = formats.filter { it.hasVideo && !it.drm }
         val audio = bestAudio(formats)
+        val allVideos = formats.filter { it.hasVideo && !it.drm }
+        // Bez osobnej ścieżki dźwięku lepszy jest gorszy obraz z dźwiękiem niż niemy film.
+        val withSound = allVideos.filter { it.hasOwnAudio }
+        val videos = if (audio == null && withSound.isNotEmpty()) withSound else allVideos
 
         fun plan(video: MediaFormat, convert: Boolean): DownloadPlan {
             val track = if (video.hasOwnAudio) null else audio

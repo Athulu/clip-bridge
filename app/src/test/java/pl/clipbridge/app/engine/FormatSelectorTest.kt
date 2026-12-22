@@ -135,6 +135,12 @@ class FormatSelectorTest {
     }
 
     @Test
+    fun prefersSoundOverResolutionWhenThereIsNoSeparateTrack() {
+        val withSound = video(480, acodec = null)
+        assertEquals(listOf(withSound), FormatSelector.plans(listOf(withSound, video(1080)), 30.0).map { it.video })
+    }
+
+    @Test
     fun missingDimensionsFallBackToServiceOrder() {
         val hd = video(null, vcodec = null, acodec = null).copy(index = 7)
         assertEquals(hd, best(video(null, vcodec = null, acodec = null).copy(index = 6), hd).video)

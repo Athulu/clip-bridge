@@ -30,6 +30,13 @@ data class MediaFormat(
     /** Bez podanego kodeka zakładamy H.264 w MP4. Gotowy plik i tak jest sprawdzany. */
     val isH264: Boolean = vcodec?.let { it.startsWith("avc") || it.startsWith("h264") } ?: (ext == "mp4")
     val isAac: Boolean = acodec?.let { it.startsWith("mp4a") || it.startsWith("aac") } ?: (ext == "m4a" || ext == "mp4")
+
+    /** X zamienia GIF-y w nieme filmy i trzyma je pod osobną ścieżką. */
+    val isGif: Boolean get() = url.contains("video.twimg.com/tweet_video/")
+
+    /** Opis do logów, bez adresu, bo adres zdradza, co jest pobierane. */
+    val summary: String get() = "#$index $ext $protocol wideo=$vcodec audio=$acodec ${width}x$height $sizeBytes B $bitrateKbps kb/s"
+
     val isSegmented: Boolean = protocol.contains("m3u8") || protocol.contains("dash")
 
     private companion object {

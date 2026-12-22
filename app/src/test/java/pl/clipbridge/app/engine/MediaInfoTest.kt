@@ -56,4 +56,10 @@ class MediaInfoTest {
         assertTrue(MediaInfo.parse("""{"live_status":"is_upcoming"}""").single().isLive)
         assertFalse(MediaInfo.parse("""{"live_status":"was_live"}""").single().isLive)
     }
+
+    @Test
+    fun recognizesGifsFromX() {
+        assertTrue(MediaFormat(0, "https://video.twimg.com/tweet_video/F4pXy.mp4", "mp4").isGif)
+        assertFalse(MediaFormat(0, "https://video.twimg.com/ext_tw_video/1/pu/vid/720x720/a.mp4", "mp4").isGif)
+    }
 }
