@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Klucz podpisu nigdy nie trafia do repozytorium
+*.jks
+*.keystore
+*.p12
+keystore.properties
