@@ -4,7 +4,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 
 | Etap | Stan |
 |---|---|
-| 0. Szkielet projektu i testów | w toku |
+| 0. Szkielet projektu i testów | ukończony 2026-12-23 |
 | 1. Silnik pobierania w telefonie | nie zaczęty |
 | 2. Baza i logika zadań | nie zaczęty |
 | 3. Od Udostępnij do galerii | nie zaczęty |
@@ -44,3 +44,6 @@ Decyzje:
 Sprawdzone na telefonie (Galaxy S25, Android 17):
 
 - 2026-12-23: APK 0.1.2 z GitHub Actions instaluje się i uruchamia. Pokazuje właściwą wersję, bez błędów w logach.
+- 2026-12-23: APK 0.1.3 aktualizuje 0.1.2 bez odinstalowania. Data pierwszej instalacji zostaje, aplikacja działa.
+
+Zostało: nic z zakresu etapu 0.
