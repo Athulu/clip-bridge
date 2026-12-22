@@ -39,5 +39,8 @@ Decyzje:
 - Kopia zapasowa Androida jest wyłączona, bo Historia opisuje pliki na jednym telefonie.
 - Kod nie jest zmniejszany (`isMinifyEnabled = false`). Do rozważenia w etapie 7.
 - Lint traktuje ostrzeżenia jak błędy, poza regułami o nowszych wersjach bibliotek.
+- Zależności idą najpierw z lustra Maven Central od Google, bo Maven Central odrzuca część zapytań z CI.
 
-Sprawdzone na telefonie: jeszcze nic.
+Sprawdzone na telefonie (Galaxy S25, Android 17):
+
+- 2026-12-23: APK 0.1.2 z GitHub Actions instaluje się i uruchamia. Pokazuje właściwą wersję, bez błędów w logach.
