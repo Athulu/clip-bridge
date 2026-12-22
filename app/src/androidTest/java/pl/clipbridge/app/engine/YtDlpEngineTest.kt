@@ -98,9 +98,10 @@ class YtDlpEngineTest {
 
     @Test
     fun shrinksFileAboveLimit() {
-        val result = download(server.url("clip.mp4"), engine(maxFileBytes = 130_000))
+        val result = download(server.url("large.mp4"), engine(maxFileBytes = 400_000))
+        assertClip(result)
         assertTrue(result.converted)
-        assertTrue("${result.sizeBytes}", result.sizeBytes <= 130_000)
+        assertTrue("${result.sizeBytes}", result.sizeBytes <= 400_000)
     }
 
     @Test

@@ -9,7 +9,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 
 /** Pobiera adres do pliku. Osobno, żeby testy nie potrzebowały sieci. */
 internal fun interface Fetcher {
@@ -68,10 +68,22 @@ internal class YtDlpUpdater(
         }
     }
 
-    /** Wersja zapisana w pliku yt-dlp, który jest archiwum zip z kodem Pythona. */
+    /**
+     * Wersja zapisana w pliku yt-dlp: to wiersz uruchamiający Pythona, a za nim archiwum zip.
+     * Nowy Android odrzuca taki plik w ZipFile, więc czytamy archiwum od jego pierwszego wpisu.
+     */
     fun version(): String? = runCatching {
-        ZipFile(binary).use { zip ->
-            val source = zip.getInputStream(zip.getEntry("yt_dlp/version.py")).bufferedReader().readText()
+        binary.inputStream().buffered().use { input ->
+            input.mark(MAX_SHEBANG)
+            if (input.read() == '#'.code) {
+                do { val byte = input.read() } while (byte != '\n'.code && byte >= 0)
+            } else {
+                input.reset()
+            }
+            val zip = ZipInputStream(input)
+            val entries = generateSequence { zip.nextEntry }
+            if (entries.none { it.name == "yt_dlp/version.py" }) return null
+            val source = zip.readBytes().decodeToString()
             Regex("""__version__\s*=\s*'([^']+)'""").find(source)?.groupValues?.get(1)
         }
     }.getOrNull()
@@ -109,6 +121,7 @@ internal class YtDlpUpdater(
     }
 
     companion object {
+        private const val MAX_SHEBANG = 16
         const val RELEASE_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
         const val BINARY_NAME = "yt-dlp"
         const val SUMS_NAME = "SHA2-256SUMS"
