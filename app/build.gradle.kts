@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 // Klucz podpisu przychodzi ze zmiennych środowiskowych (w CI z sekretów repozytorium).
@@ -72,16 +74,32 @@ android {
         disable += "ChromeOsAbiSupport"
     }
 
+    // Testy migracji tworzą bazę w starszych wersjach na podstawie tych opisów.
+    sourceSets.named("androidTest") { assets.directories.add("schemas") }
+
     // Klasy Androida, takie jak Log, nic nie robią w testach jednostkowych.
     testOptions.unitTests.isReturnDefaultValues = true
 }
 
+// Opis każdej wersji bazy trafia do repozytorium. Na nim opierają się testy migracji.
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
+    constraints {
+        implementation(libs.serialization.core) {
+            because("room-testing nie działa ze starszą, a testy dostają wersję z aplikacji")
+        }
+    }
+
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.compose.material3)
 
     implementation(libs.coroutines.android)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
     implementation(libs.youtubedl.library)
     implementation(libs.youtubedl.ffmpeg)
 
@@ -93,6 +111,7 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.coroutines.android)
     debugImplementation(libs.compose.ui.test.manifest)
 }

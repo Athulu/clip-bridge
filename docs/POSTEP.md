@@ -6,7 +6,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 |---|---|
 | 0. Szkielet projektu i testów | ukończony 2026-12-23 |
 | 1. Silnik pobierania w telefonie | ukończony 2026-12-23 |
-| 2. Baza i logika zadań | nie zaczęty |
+| 2. Baza i logika zadań | ukończony 2026-12-23 |
 | 3. Od Udostępnij do galerii | nie zaczęty |
 | 4. Ekran Historii | nie zaczęty |
 | 5. Podgląd i wysyłka z aplikacji | nie zaczęty |
@@ -88,3 +88,29 @@ Zostało do sprawdzenia przy okazji:
 - Dźwięk z Facebooka: jedyny pobrany film był niemy i serwis nie podał ścieżki dźwięku. Potrzebny publiczny film, który na pewno ma dźwięk (etap 3).
 - GIF z X na telefonie: rozpoznawanie ma test jednostkowy, ale brakuje publicznego posta z GIF-em (etap 5).
 - Konwersja była sprawdzona tylko na emulatorze, bo żaden z linków jej nie wymagał.
+
+## Etap 2
+
+Zrobione: pakiet `downloads` z bazą Room (`clipbridge.db`, wersja 1), logiką zadań (`DownloadRepository`), rozpoznawaniem serwisu (`Platform`) i linku (`findLink`), oraz opisy błędów po polsku (`ErrorMessages.kt`). Ekran prób się nie zmienił. Nic jeszcze nie dodaje zadań do bazy, to należy do etapu 3.
+
+Jak działa logika zadań:
+
+- Stan zmienia tylko `DownloadRepository`, jeden egzemplarz w `ClipBridgeApp.downloads`. Niedozwolone przejście zwraca `false` i nic nie zmienia, na przykład spóźniony postęp po Anuluj.
+- Kolejność dla etapu 3: `add`, `start`, `reportProgress`, `startSaving`, `complete` albo `fail`. Po Anuluj: `cancel`, sprzątnięcie plików, `removeCancelled`. Zadania do uruchomienia daje `queued()`.
+- `recover()` działa raz na uruchomienie, przed pierwszą zmianą stanu: przerwane zadania wracają do `QUEUED`, a anulowane znikają. Samo nie uruchamia pobierania, to zrobi etap 3.
+- Zadanie przerwane w `SAVING` też wraca do kolejki, więc etap 3 musi sprzątnąć niedokończony zapis w galerii.
+- `retry` obsługuje Ponów i Pobierz ponownie. Dla ukończonego wpisu działa tylko przy `fileMissing`, inaczej plik zostałby w galerii bez wpisu. Pole `fileMissing` będzie ustawiać etap 6.
+
+Decyzje:
+
+- Cały YouTube ma platformę `YOUTUBE_SHORTS`, bo Shorts bywają udostępniane też jako `youtu.be`. Na karcie w etapie 4 lepiej pisać „YouTube”.
+- Gdy w tekście jest kilka linków, wygrywa pierwszy do znanego serwisu.
+- Ponów zachowuje czas dodania i czyści wszystko z poprzedniej próby, także starą miniaturę.
+- Gdy silnik po łączeniu pobiera jeszcze raz w niższej jakości, status zostaje na `PROCESSING`.
+- Bez migracji baza się nie otworzy. Nie ma awaryjnego czyszczenia, bo skasowałoby Historię.
+
+Zmiana bazy: podnieś `ClipBridgeDatabase.VERSION`, dopisz migrację do `MIGRATIONS` i zapisz w repozytorium nowy plik z `app/schemas`. Plików starszych wersji nie wolno zmieniać. `MigrationTest` otwiera bazę z każdej wersji, a CI pilnuje, że opis bazy jest aktualny.
+
+Na telefonie: specyfikacja nie przewiduje dla tego etapu żadnego sprawdzenia, więc APK nie był instalowany.
+
+Zostało: nic z zakresu etapu 2.

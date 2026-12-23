@@ -16,5 +16,20 @@
     <string name="trial_updated">Zainstalowano nową wersję.</string>
     <string name="trial_up_to_date">Silnik jest aktualny.</string>
     <string name="trial_update_failed">Aktualizacja nie powiodła się.</string>
+    <string name="error_invalid_url">To nie jest poprawny link.</string>
+    <string name="error_unsupported_url">Ta strona nie jest obsługiwana.</string>
+    <string name="error_login_required">Film wymaga zalogowania. Aplikacja pobiera tylko publiczne materiały.</string>
+    <string name="error_geo_blocked">Film jest niedostępny w tym kraju.</string>
+    <string name="error_unavailable">Film został usunięty lub jest niedostępny.</string>
+    <string name="error_no_video">Pod tym linkiem nie ma filmu.</string>
+    <string name="error_live_stream">Transmisji na żywo nie da się pobrać.</string>
+    <string name="error_drm_protected">Film jest zabezpieczony przed pobieraniem.</string>
+    <string name="error_too_large">Film jest za duży, żeby wysłać go w Signalu.</string>
+    <string name="error_rate_limited">Serwis chwilowo blokuje pobieranie. Spróbuj ponownie później.</string>
+    <string name="error_network">Brak połączenia z serwisem. Sprawdź internet i spróbuj ponownie.</string>
+    <string name="error_no_space">Brakuje miejsca w pamięci telefonu.</string>
+    <string name="error_service_changed">Serwis zmienił sposób działania. Spróbuj ponownie za kilka dni.</string>
+    <string name="error_conversion_failed">Nie udało się przekonwertować filmu.</string>
+    <string name="error_unknown">Wystąpił nieznany błąd. Spróbuj ponownie.</string>
     <string name="version">Wersja %1$s</string>
 </resources>
