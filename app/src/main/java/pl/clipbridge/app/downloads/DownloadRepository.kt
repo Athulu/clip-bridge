@@ -100,6 +100,12 @@ class DownloadRepository(
         return dao.delete(id, DownloadStatus.CANCELLED) > 0
     }
 
+    /** Usuwa wpis o nieudanym zadaniu. Nie ma ono pliku ani miniatury. */
+    suspend fun removeFailed(id: String): Boolean {
+        recover()
+        return dao.delete(id, DownloadStatus.FAILED) > 0
+    }
+
     /**
      * Ponów po błędzie albo Pobierz ponownie, gdy pliku nie ma już w galerii.
      * Dopóki plik istnieje, odmawia, bo zostałby w galerii bez śladu w aplikacji.

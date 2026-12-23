@@ -49,6 +49,13 @@ android {
             ndk { abiFilters += "arm64-v8a" }
             signingConfig = signingConfigs.findByName("release")
         }
+        // Wydanie z 500 sztucznymi wpisami do mierzenia płynności listy na telefonie.
+        // Ma osobny identyfikator i nie ma silnika, więc niczego nie pobiera.
+        create("perf") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".perf"
+            matchingFallbacks += "release"
+        }
     }
 
     buildFeatures {
@@ -79,6 +86,10 @@ android {
 
     // Klasy Androida, takie jak Log, nic nie robią w testach jednostkowych.
     testOptions.unitTests.isReturnDefaultValues = true
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("perf")) { it.packaging.jniLibs.excludes.add("**") }
 }
 
 // Opis każdej wersji bazy trafia do repozytorium. Na nim opierają się testy migracji.

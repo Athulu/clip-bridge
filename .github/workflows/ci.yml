@@ -60,6 +60,13 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
+      # Osobna aplikacja z 500 wpisami, do mierzenia płynności listy na telefonie.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: clip-bridge-perf-${{ github.run_number }}
+          path: app/build/outputs/apk/perf/app-perf.apk
+          if-no-files-found: error
+
       - name: Raporty po błędzie
         if: failure()
         uses: actions/upload-artifact@v7

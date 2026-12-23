@@ -61,6 +61,11 @@ class DownloadQueue(
         notifications.clearResult(id)
     }
 
+    /** Usuwa wpis o nieudanym zadaniu razem z jego powiadomieniem. */
+    suspend fun removeFailed(id: String) {
+        if (repository.removeFailed(id)) notifications.clearResult(id)
+    }
+
     /** Przerywa zadanie, czeka na usunięcie plików częściowych i usuwa wpis. */
     suspend fun cancel(id: String) {
         val leftover = repository.get(id)?.takeIf { it.status == DownloadStatus.QUEUED }?.localPath
