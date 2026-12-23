@@ -8,7 +8,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 1. Silnik pobierania w telefonie | ukończony 2026-12-23 |
 | 2. Baza i logika zadań | ukończony 2026-12-23 |
 | 3. Od Udostępnij do galerii | ukończony 2026-12-23 |
-| 4. Ekran Historii | nie zaczęty |
+| 4. Ekran Historii | w toku, wstrzymany 2026-12-23 (PR #5) |
 | 5. Podgląd i wysyłka z aplikacji | nie zaczęty |
 | 6. Usuwanie i zgodność z galerią | nie zaczęty |
 | 7. Ustawienia i wersja 1.0 | nie zaczęty |
@@ -153,3 +153,10 @@ Zostało do sprawdzenia przy okazji:
 
 - Dźwięk z Facebooka: nadal brakuje publicznego filmu, który na pewno ma dźwięk.
 - Udostępnienie z prawdziwej aplikacji oraz obejrzenie filmu na telefonie (etap 5).
+
+## Etap 4 (w toku)
+
+Wstrzymany 2026-12-23 na prośbę użytkownika. Kod ekranu jest gotowy w PR #5, niescalony.
+
+- CI 20: budowanie i emulator z API 36 przeszły. Na API 29 nie przeszedł `sharedLinkEndsInGallery`: test sprawdzał folder roboczy, zanim aplikacja zdążyła go usunąć. Poprawka testu jest w ostatnim commicie, jeszcze niepotwierdzona.
+- Zostało: zielone CI, sprawdzenie na telefonie (postęp na żywo oraz płynność 500 wpisów na APK `perf`, start od `SeedActivity`), opis etapu w tym pliku, scalenie.
