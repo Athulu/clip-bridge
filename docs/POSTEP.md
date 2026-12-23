@@ -7,7 +7,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 0. Szkielet projektu i testów | ukończony 2026-12-23 |
 | 1. Silnik pobierania w telefonie | ukończony 2026-12-23 |
 | 2. Baza i logika zadań | ukończony 2026-12-23 |
-| 3. Od Udostępnij do galerii | nie zaczęty |
+| 3. Od Udostępnij do galerii | ukończony 2026-12-23 |
 | 4. Ekran Historii | nie zaczęty |
 | 5. Podgląd i wysyłka z aplikacji | nie zaczęty |
 | 6. Usuwanie i zgodność z galerią | nie zaczęty |
@@ -114,3 +114,42 @@ Zmiana bazy: podnieś `ClipBridgeDatabase.VERSION`, dopisz migrację do `MIGRATI
 Na telefonie: specyfikacja nie przewiduje dla tego etapu żadnego sprawdzenia, więc APK nie był instalowany.
 
 Zostało: nic z zakresu etapu 2.
+
+## Etap 3
+
+Zrobione: cała ścieżka od Udostępnij do galerii. Pakiet `share` (odbiór linku, wysyłka do Signala) i `background` (kolejka, WorkManager, galeria, powiadomienia).
+
+Jak działa:
+
+- `ShareActivity` nie ma okna: dodaje zadanie, pokazuje „Dodano do pobrania” i znika.
+- `DownloadQueue` to jedyne miejsce, które prowadzi zadania: `add`, `cancel`, `retry`. Etap 4 ma używać tych metod, a nie wołać `DownloadRepository` bezpośrednio, bo tylko kolejka zatrzymuje silnik i sprząta pliki.
+- `DownloadWorker` to jedno zlecenie WorkManagera na całą kolejkę, a nie na zadanie. Wywołuje `drain()`, które prowadzi najwyżej 2 zadania naraz, aż kolejka będzie pusta. Kolejne udostępnienie dokłada następny przebieg.
+- Bez internetu zadanie czeka w kolejce i samo rusza po połączeniu.
+- Gdy Android odmówi usługi pierwszoplanowej (wznowienie w tle, dobowy limit 6 godzin), praca idzie dalej jako zwykłe zadanie systemowe.
+- Praca zatrzymana przez system wraca do kolejki (`interrupt`), a przez użytkownika znika (`cancel`). Zapisu do galerii nie da się przerwać.
+- Adres pliku w galerii trafia do bazy na początku zapisu. Zadanie w kolejce z wypełnionym `localPath` ma więc niedokończony plik, który `DownloadQueue` usuwa przed startem.
+- Powiadomienia postępu powstają z bazy (`follow`), najwyżej dwa razy na sekundę. Wynik wysyła kolejka.
+
+Decyzje:
+
+- Przed zapisem aplikacja wpisuje do MP4 bieżącą datę (`setMp4Date`). Serwisy zostawiają tam datę publikacji, a galeria według niej sortuje, więc film nie byłby pierwszy.
+- Nazwa pliku ma fragment identyfikatora zadania. Bez niego dwa filmy zapisane w tej samej sekundzie nadpisywały się w galerii (znalezione w testach na emulatorze).
+- Miniatury leżą w `filesDir/thumbnails/<id>.jpg`.
+- O Signalu decyduje `SendActivity` po dotknięciu przycisku. Bez Signala otwiera się systemowe menu Udostępnij, a przycisk nazywa się „Udostępnij”.
+- O zgodę na powiadomienia pyta na razie `MainActivity` przy starcie. Etap 7 zastąpi to ekranem pierwszego uruchomienia.
+- Dotknięcie powiadomienia otwiera aplikację, czyli na razie ekran prób.
+- `ShareToGalleryTest` działa na prawdziwej bazie i galerii wersji testowej, a zastępczy jest tylko silnik (`ClipBridgeApp.testEngine`).
+
+Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.15, 2026-12-23). Link wysłany przez adb do tej samej aktywności, którą otwiera menu Udostępnij, bo na telefonie nie ma TikToka:
+
+- TikTok przy zamkniętej aplikacji: film z dźwiękiem w albumie ClipBridge po około 3 s, z datą zapisu. Na wierzchu cały czas był ekran główny.
+- YouTube Shorts: zadanie Clip Bridge usunięte z listy ostatnich w trakcie pracy (poleceniem, nie gestem), pobieranie dobiegło końca.
+- Anuluj w powiadomieniu: brak pliku i powiadomienia. Trafiło w odczyt informacji o filmie. Przerwanie w trakcie pobierania pliku sprawdzają testy na emulatorze.
+- Wyślij na Signal otwiera w Signalu wybór odbiorcy. Na tym test się kończy, więc samo dołączenie filmu do wiadomości nie było sprawdzone.
+
+Po próbie zmieniła się tylko nazwa pliku w galerii (fragment identyfikatora). Tę zmianę sprawdzają testy na emulatorze.
+
+Zostało do sprawdzenia przy okazji:
+
+- Dźwięk z Facebooka: nadal brakuje publicznego filmu, który na pewno ma dźwięk.
+- Udostępnienie z prawdziwej aplikacji oraz obejrzenie filmu na telefonie (etap 5).

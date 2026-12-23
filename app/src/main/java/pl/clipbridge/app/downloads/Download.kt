@@ -17,7 +17,10 @@ data class Download(
     val progress: Float? = null,
     /** Null, dopóki film się nie pobierze. */
     val mediaType: MediaType? = null,
-    /** URI pliku w MediaStore. */
+    /**
+     * URI pliku w MediaStore. Przed ukończeniem wskazuje plik, który powstaje w galerii,
+     * a w kolejce plik niedokończony przed zamknięciem aplikacji, do usunięcia przed startem.
+     */
     val localPath: String? = null,
     /** Plik skasowany poza aplikacją. */
     val fileMissing: Boolean = false,
