@@ -87,6 +87,12 @@ room {
 }
 
 dependencies {
+    constraints {
+        implementation(libs.serialization.core) {
+            because("room-testing nie działa ze starszą, a testy dostają wersję z aplikacji")
+        }
+    }
+
     implementation(platform(libs.compose.bom))
     implementation(libs.activity.compose)
     implementation(libs.compose.material3)
