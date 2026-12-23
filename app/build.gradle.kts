@@ -39,9 +39,12 @@ android {
         debug {
             // Osobny identyfikator: wersja testowa nie rusza zainstalowanej aplikacji.
             applicationIdSuffix = ".debug"
+            // Emulator w CI. Silnik zajmuje ponad 50 MB na każdy typ procesora.
+            ndk { abiFilters += "x86_64" }
         }
         release {
             isMinifyEnabled = false
+            ndk { abiFilters += "arm64-v8a" }
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -49,6 +52,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    packaging {
+        // Silnik uruchamia Pythona i ffmpeg jako osobne programy, więc muszą leżeć na dysku.
+        jniLibs.useLegacyPackaging = true
     }
 
     compileOptions {
@@ -60,7 +68,12 @@ android {
         warningsAsErrors = true
         // Te reguły zależą od daty, a nie od kodu: psułyby testy po każdej nowej wersji bibliotek.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
+        // Wydanie jest tylko na telefon, a wersja na Chromebooki podwoiłaby rozmiar APK.
+        disable += "ChromeOsAbiSupport"
     }
+
+    // Klasy Androida, takie jak Log, nic nie robią w testach jednostkowych.
+    testOptions.unitTests.isReturnDefaultValues = true
 }
 
 dependencies {
@@ -68,11 +81,18 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.compose.material3)
 
+    implementation(libs.coroutines.android)
+    implementation(libs.youtubedl.library)
+    implementation(libs.youtubedl.ffmpeg)
+
     testImplementation(libs.junit)
+    testImplementation(libs.coroutines.test)
+    testImplementation(libs.json)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.coroutines.android)
     debugImplementation(libs.compose.ui.test.manifest)
 }

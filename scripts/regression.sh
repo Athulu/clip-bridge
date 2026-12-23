@@ -30,7 +30,10 @@ if [[ "$mode" != "emulator" ]]; then
 fi
 
 if [[ "$mode" != "bez-emulatora" ]]; then
-  ./gradlew connectedDebugAndroidTest
+  if ! ./gradlew connectedDebugAndroidTest; then
+    python3 scripts/show-test-failures.py >&2
+    exit 1
+  fi
 fi
 
 echo "Testy regresyjne ($mode): OK"

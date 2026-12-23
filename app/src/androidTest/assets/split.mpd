@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011" type="static" mediaPresentationDuration="PT3.0S" minBufferTime="PT1.0S">
+	<Period id="0" start="PT0.0S">
+		<AdaptationSet contentType="video">
+			<Representation id="wideo" mimeType="video/mp4" codecs="avc1.640015" bandwidth="300000" width="320" height="568">
+				<BaseURL>split-video.mp4</BaseURL>
+			</Representation>
+		</AdaptationSet>
+		<AdaptationSet contentType="audio">
+			<Representation id="dzwiek" mimeType="audio/mp4" codecs="mp4a.40.2" bandwidth="64000" audioSamplingRate="44100">
+				<BaseURL>split-audio.mp4</BaseURL>
+			</Representation>
+		</AdaptationSet>
+	</Period>
+</MPD>

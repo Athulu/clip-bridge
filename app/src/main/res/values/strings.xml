@@ -1,5 +1,20 @@
 <resources>
     <string name="app_name" translatable="false">Clip Bridge</string>
-    <string name="under_construction">Aplikacja jest w budowie.</string>
+    <string name="trial_link">Link do filmu</string>
+    <string name="trial_download">Pobierz</string>
+    <string name="trial_cancel">Anuluj</string>
+    <string name="trial_downloading">Pobieranie</string>
+    <string name="trial_downloading_percent">Pobieranie %1$d%%</string>
+    <string name="trial_processing">Konwersja do MP4</string>
+    <string name="trial_processing_percent">Konwersja do MP4 %1$d%%</string>
+    <string name="trial_failed">Nie udało się: %1$s</string>
+    <string name="trial_done">Gotowe: %1$s</string>
+    <string name="trial_thumbnail">Miniatura filmu</string>
+    <string name="trial_engine">Silnik yt-dlp: %1$s</string>
+    <string name="trial_engine_unknown">sprawdzanie</string>
+    <string name="trial_update">Aktualizuj silnik</string>
+    <string name="trial_updated">Zainstalowano nową wersję.</string>
+    <string name="trial_up_to_date">Silnik jest aktualny.</string>
+    <string name="trial_update_failed">Aktualizacja nie powiodła się.</string>
     <string name="version">Wersja %1$s</string>
 </resources>
