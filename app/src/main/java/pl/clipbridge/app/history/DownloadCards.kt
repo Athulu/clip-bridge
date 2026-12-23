@@ -55,7 +55,7 @@ fun CurrentCard(
     val cancellable = !failed && download.status != DownloadStatus.SAVING
     Card(modifier.cardWidth().padding(vertical = 4.dp)) {
         Column(
-            Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = if (failed || cancellable) 4.dp else 16.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = if (failed || cancellable) 4.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Source(download.platform)

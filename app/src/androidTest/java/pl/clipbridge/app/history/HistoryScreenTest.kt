@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -110,6 +111,17 @@ class HistoryScreenTest {
         show(current(DownloadStatus.DOWNLOADING), current(DownloadStatus.FAILED).copy(id = "nieudane"))
         listOf("Anuluj", "Ponów", "Usuń").forEach { rule.onNodeWithText(it).performClick() }
         assertEquals(listOf("Anuluj zadanie", "Ponów nieudane", "Usuń nieudane"), pressed)
+    }
+
+    /** Na karcie z krótkim tekstem przycisk stał kiedyś na środku. */
+    @Test
+    fun buttonsStayAtTheSameEdge() {
+        fun rightEdge() = rule.onNodeWithText("Anuluj").getBoundsInRoot().right.value
+        show(current(DownloadStatus.DOWNLOADING, 0.45f))
+        val expected = rightEdge()
+        history = History.of(listOf(current(DownloadStatus.QUEUED).copy(sourceUrl = "https://x.com/a")))
+        rule.onNodeWithText("W kolejce").assertIsDisplayed()
+        assertEquals(expected, rightEdge(), 1f)
     }
 
     @Test

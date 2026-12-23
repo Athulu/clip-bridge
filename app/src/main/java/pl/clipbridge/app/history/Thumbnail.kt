@@ -32,7 +32,7 @@ fun Thumbnail(download: Download, size: DpSize, modifier: Modifier = Modifier) {
     val image by produceState(key?.let(Thumbnails::cached), key) {
         value = key?.let { Thumbnails.load(it, checkNotNull(download.thumbnailPath), width, height) }
     }
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+    Box(modifier.background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
         val loaded = image
         if (loaded != null) {
             Image(loaded, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
