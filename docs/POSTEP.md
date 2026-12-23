@@ -7,7 +7,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 0. Szkielet projektu i testów | ukończony 2026-12-23 |
 | 1. Silnik pobierania w telefonie | ukończony 2026-12-23 |
 | 2. Baza i logika zadań | ukończony 2026-12-23 |
-| 3. Od Udostępnij do galerii | nie zaczęty |
+| 3. Od Udostępnij do galerii | ukończony 2026-12-23 |
 | 4. Ekran Historii | nie zaczęty |
 | 5. Podgląd i wysyłka z aplikacji | nie zaczęty |
 | 6. Usuwanie i zgodność z galerią | nie zaczęty |
@@ -139,3 +139,17 @@ Decyzje:
 - O zgodę na powiadomienia pyta na razie `MainActivity` przy starcie. Etap 7 zastąpi to ekranem pierwszego uruchomienia.
 - Dotknięcie powiadomienia otwiera aplikację, czyli na razie ekran prób.
 - `ShareToGalleryTest` działa na prawdziwej bazie i galerii wersji testowej, a zastępczy jest tylko silnik (`ClipBridgeApp.testEngine`).
+
+Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.15, 2026-12-23). Link wysłany przez adb do tej samej aktywności, którą otwiera menu Udostępnij, bo na telefonie nie ma TikToka:
+
+- TikTok przy zamkniętej aplikacji: film z dźwiękiem w albumie ClipBridge po około 3 s, z datą zapisu. Na wierzchu cały czas był ekran główny.
+- YouTube Shorts: zadanie Clip Bridge usunięte z listy ostatnich w trakcie pracy (poleceniem, nie gestem), pobieranie dobiegło końca.
+- Anuluj w powiadomieniu: brak pliku i powiadomienia. Trafiło w odczyt informacji o filmie. Przerwanie w trakcie pobierania pliku sprawdzają testy na emulatorze.
+- Wyślij na Signal otwiera w Signalu wybór odbiorcy. Na tym test się kończy, więc samo dołączenie filmu do wiadomości nie było sprawdzone.
+
+Po próbie zmieniła się tylko nazwa pliku w galerii (fragment identyfikatora). Tę zmianę sprawdzają testy na emulatorze.
+
+Zostało do sprawdzenia przy okazji:
+
+- Dźwięk z Facebooka: nadal brakuje publicznego filmu, który na pewno ma dźwięk.
+- Udostępnienie z prawdziwej aplikacji oraz obejrzenie filmu na telefonie (etap 5).
