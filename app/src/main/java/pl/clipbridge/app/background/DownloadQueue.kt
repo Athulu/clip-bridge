@@ -141,7 +141,7 @@ class DownloadQueue(
 
     /** Zapis trwa krótko, więc system już go nie przerywa. Inaczej film trzeba by pobierać od nowa. */
     private suspend fun save(task: Download, result: DownloadResult) = withContext(NonCancellable) {
-        val target = gallery.create(task.platform)
+        val target = gallery.create(task.id, task.platform)
         val thumbnail = File(thumbnails, "${task.id}.jpg")
         try {
             // False oznacza, że użytkownik zdążył anulować.

@@ -236,6 +236,23 @@ class ShareToGalleryTest {
         assertEquals("Każdy link pobrany raz", 3, engine.requests.size)
     }
 
+    /** Pliki o tej samej nazwie nadpisywały się, gdy dwa filmy kończyły się w tej samej sekundzie. */
+    @Test
+    fun filesSavedInTheSameSecondDoNotReplaceEachOther() = runBlocking {
+        val gallery = Gallery(resolver, now = { 1_798_000_000_000 })
+        val clips = listOf("aaaaaaaa", "bbbbbbbb").map { it to File(app.cacheDir, "$it.mp4") }
+        try {
+            val saved = clips.map { (id, clip) ->
+                instrumentation.context.assets.open("clip.mp4").use { input -> clip.outputStream().use(input::copyTo) }
+                gallery.create(id, Platform.TIKTOK) to clip
+            }
+            saved.forEach { (target, clip) -> gallery.write(target, clip) }
+            assertEquals(saved.map { it.first }.toSet(), files().toSet())
+        } finally {
+            clips.forEach { it.second.delete() }
+        }
+    }
+
     @Test
     fun cancelsTaskWaitingInQueue() = runBlocking {
         share("$TIKTOK/1")
@@ -270,7 +287,7 @@ class ShareToGalleryTest {
     @Test
     fun removesFileLeftByInterruptedSave() = runBlocking {
         val gallery = Gallery(resolver)
-        val unfinished = gallery.create(Platform.TIKTOK)
+        val unfinished = gallery.create("przerwane", Platform.TIKTOK)
         assertEquals(listOf(unfinished), files())
         app.database.downloads().insert(
             Download("przerwane", TIKTOK, Platform.TIKTOK, createdAt = 1, localPath = unfinished.toString()),
@@ -300,7 +317,7 @@ class ShareToGalleryTest {
             assertTrue(setMp4Date(video, 1_500_000_000_000))
             val before = System.currentTimeMillis()
             val gallery = Gallery(resolver)
-            val target = gallery.create(Platform.OTHER)
+            val target = gallery.create("stary", Platform.OTHER)
             gallery.write(target, video)
             assertDateTaken(target, before)
             assertTrue(gallery.delete(target))

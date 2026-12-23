@@ -61,7 +61,7 @@ class SignalShareTest {
         instrumentation.addMonitor(monitor)
         val clip = File(context.cacheDir, "wysylka.mp4")
         val gallery = Gallery(context.contentResolver)
-        val saved = gallery.create(Platform.X_TWITTER)
+        val saved = gallery.create("wysylka", Platform.X_TWITTER)
         try {
             instrumentation.context.assets.open("clip.mp4").use { input -> clip.outputStream().use(input::copyTo) }
             gallery.write(saved, clip)

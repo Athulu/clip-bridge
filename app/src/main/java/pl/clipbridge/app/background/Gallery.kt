@@ -17,9 +17,9 @@ import java.time.format.DateTimeFormatter
 /** Album ClipBridge w galerii telefonu. */
 class Gallery(private val resolver: ContentResolver, private val now: () -> Long = System::currentTimeMillis) {
     /** Tworzy pusty wpis, którego galeria i inne aplikacje nie widzą aż do końca [write]. */
-    suspend fun create(platform: Platform): Uri = withContext(Dispatchers.IO) {
+    suspend fun create(id: String, platform: Platform): Uri = withContext(Dispatchers.IO) {
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName(platform))
+            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName(id, platform))
             put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
             put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -47,9 +47,13 @@ class Gallery(private val resolver: ContentResolver, private val now: () -> Long
         }
     }
 
-    private fun fileName(platform: Platform): String {
+    /**
+     * Fragment identyfikatora jest konieczny: MediaStore nie rozróżnia dwóch powstających naraz plików
+     * o tej samej nazwie i przy publikacji jeden zastępuje drugi.
+     */
+    private fun fileName(id: String, platform: Platform): String {
         val time = NAME_TIME.format(Instant.ofEpochMilli(now()).atZone(ZoneId.systemDefault()))
-        return "ClipBridge_${platform.name.lowercase()}_$time.mp4"
+        return "ClipBridge_${platform.name.lowercase()}_${time}_${id.take(8)}.mp4"
     }
 
     companion object {
