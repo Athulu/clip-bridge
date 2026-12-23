@@ -85,7 +85,7 @@ class DownloadRepositoryTest {
             DownloadStatus.QUEUED to { repository.retry(it) },
             DownloadStatus.DOWNLOADING to { repository.start(it) },
             DownloadStatus.PROCESSING to { repository.reportProgress(it, EngineProgress.Processing(null)) },
-            DownloadStatus.SAVING to { repository.startSaving(it) },
+            DownloadStatus.SAVING to { repository.startSaving(it, "content://media/2") },
             DownloadStatus.COMPLETED to { repository.complete(it, result, "content://media/2", null) },
             DownloadStatus.FAILED to { repository.fail(it, ErrorCode.UNKNOWN) },
             DownloadStatus.CANCELLED to { repository.cancel(it) },
@@ -135,7 +135,8 @@ class DownloadRepositoryTest {
         assertTrue(repository.reportProgress(id, EngineProgress.Processing(null)))
         assertEquals(DownloadStatus.PROCESSING to null, get(id)?.let { it.status to it.progress })
         assertFalse("Status nie może się cofnąć", repository.reportProgress(id, EngineProgress.Downloading(0.1f)))
-        assertTrue(repository.startSaving(id))
+        assertTrue(repository.startSaving(id, "content://media/7"))
+        assertEquals("content://media/7", get(id)?.localPath)
         time = 9_000
         assertTrue(repository.complete(id, result, "content://media/7", "/miniatury/7.jpg"))
         assertEquals(
@@ -205,6 +206,21 @@ class DownloadRepositoryTest {
         }
         assertEquals(expected.sortedBy { it.id }, repository.observeAll().first())
         assertEquals(interrupted.map { it.name }.toSet() + "QUEUED", repository.queued().map { it.id }.toSet())
+    }
+
+    @Test
+    fun interruptedTaskReturnsToQueueAndForgetsUnfinishedFileOnStart() = runBlocking {
+        val id = add()
+        assertFalse("Zadanie jeszcze nie ruszyło", repository.interrupt(id))
+        repository.start(id)
+        repository.startSaving(id, "content://media/7")
+        assertTrue(repository.interrupt(id))
+        assertEquals(DownloadStatus.QUEUED to "content://media/7", get(id)?.let { it.status to it.localPath })
+
+        assertTrue(repository.start(id))
+        assertNull(get(id)?.localPath)
+        repository.cancel(id)
+        assertFalse("Anulowane zadanie nie może wrócić", repository.interrupt(id))
     }
 
     @Test

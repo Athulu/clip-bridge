@@ -31,5 +31,30 @@
     <string name="error_service_changed">Serwis zmienił sposób działania. Spróbuj ponownie za kilka dni.</string>
     <string name="error_conversion_failed">Nie udało się przekonwertować filmu.</string>
     <string name="error_unknown">Wystąpił nieznany błąd. Spróbuj ponownie.</string>
+    <string name="platform_x" translatable="false">X</string>
+    <string name="platform_instagram" translatable="false">Instagram</string>
+    <string name="platform_tiktok" translatable="false">TikTok</string>
+    <string name="platform_youtube" translatable="false">YouTube</string>
+    <string name="platform_facebook" translatable="false">Facebook</string>
+    <string name="platform_other">Inna strona</string>
+    <string name="status_queued">W kolejce</string>
+    <string name="status_downloading">Pobieranie</string>
+    <string name="status_downloading_percent">Pobieranie %1$d%%</string>
+    <string name="status_processing">Konwersja do MP4</string>
+    <string name="status_saving">Zapisywanie</string>
+    <string name="share_added">Dodano do pobrania</string>
+    <string name="share_no_link">W udostępnionym tekście nie ma linku.</string>
+    <string name="send_file_missing">Tego filmu nie ma już w galerii.</string>
+    <string name="send_no_app">Żadna aplikacja nie może wysłać tego filmu.</string>
+    <string name="notification_channel_progress">Postęp pobierania</string>
+    <string name="notification_channel_results">Gotowe filmy i błędy</string>
+    <string name="notification_working">Pobieranie filmów</string>
+    <string name="notification_done">Film jest w galerii</string>
+    <string name="notification_failed">Nie udało się pobrać filmu</string>
+    <string name="notification_details">%1$s, %2$s</string>
+    <string name="action_cancel">Anuluj</string>
+    <string name="action_retry">Ponów</string>
+    <string name="action_send_to_signal">Wyślij na Signal</string>
+    <string name="action_share">Udostępnij</string>
     <string name="version">Wersja %1$s</string>
 </resources>

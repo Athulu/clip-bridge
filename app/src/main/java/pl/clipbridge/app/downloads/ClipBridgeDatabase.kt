@@ -40,6 +40,9 @@ interface DownloadDao {
     @Query("SELECT * FROM downloads WHERE status IN (:statuses) ORDER BY createdAt, id")
     suspend fun withStatus(vararg statuses: DownloadStatus): List<Download>
 
+    @Query("SELECT * FROM downloads WHERE status IN (:statuses) ORDER BY createdAt, id")
+    fun observeWithStatus(vararg statuses: DownloadStatus): Flow<List<Download>>
+
     @Query("SELECT * FROM downloads WHERE id = :id")
     suspend fun get(id: String): Download?
 

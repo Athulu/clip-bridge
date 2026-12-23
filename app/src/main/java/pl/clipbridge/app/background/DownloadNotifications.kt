@@ -1,0 +1,163 @@
+package pl.clipbridge.app.background
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.text.format.Formatter
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import pl.clipbridge.app.MainActivity
+import pl.clipbridge.app.R
+import pl.clipbridge.app.downloads.Download
+import pl.clipbridge.app.downloads.DownloadStatus
+import pl.clipbridge.app.label
+import pl.clipbridge.app.percent
+import pl.clipbridge.app.share.SignalShare
+import pl.clipbridge.app.statusText
+
+/** Powiadomienia o zadaniach. Każde zadanie ma własne, rozpoznawane po jego identyfikatorze. */
+class DownloadNotifications(private val context: Context) {
+    private val manager = NotificationManagerCompat.from(context)
+    private val systemManager = context.getSystemService(NotificationManager::class.java)
+    private val shown = mutableSetOf<String>()
+
+    init {
+        manager.createNotificationChannelsCompat(
+            listOf(
+                channel(PROGRESS_CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW, R.string.notification_channel_progress),
+                channel(RESULT_CHANNEL, NotificationManagerCompat.IMPORTANCE_DEFAULT, R.string.notification_channel_results),
+            ),
+        )
+    }
+
+    private fun channel(id: String, importance: Int, name: Int) =
+        NotificationChannelCompat.Builder(id, importance).setName(context.getString(name)).build()
+
+    /** Pokazuje postęp zadań z [active] i zdejmuje powiadomienia zadań, których już tam nie ma. */
+    suspend fun follow(active: Flow<List<Download>>) = active.conflate().collect { downloads ->
+        // Lista z systemu obejmuje też powiadomienia sprzed zamknięcia aplikacji.
+        val previous = systemManager.activeNotifications.filter { it.id == PROGRESS_ID }.mapNotNull { it.tag } + shown
+        (previous.toSet() - downloads.map { it.id }.toSet()).forEach { manager.cancel(it, PROGRESS_ID) }
+        shown.clear()
+        downloads.forEach {
+            show(it.id, PROGRESS_ID, progress(it))
+            shown += it.id
+        }
+        // Android odrzuca zbyt częste aktualizacje.
+        delay(UPDATE_INTERVAL_MS)
+    }
+
+    /** Powiadomienie usługi. Zbiera w jedną grupę powiadomienia zadań. */
+    fun working(): Notification = builder(PROGRESS_CHANNEL)
+        .setContentTitle(context.getString(R.string.notification_working))
+        .setOngoing(true)
+        .setSilent(true)
+        .setGroup(PROGRESS_GROUP)
+        .setGroupSummary(true)
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        .build()
+
+    /** Wynik zadania: gotowy film albo błąd. */
+    fun showResult(download: Download) {
+        val notification = when (download.status) {
+            DownloadStatus.COMPLETED -> completed(download)
+            DownloadStatus.FAILED -> failed(download)
+            else -> return
+        }
+        show(download.id, RESULT_ID, notification)
+    }
+
+    fun clearResult(id: String) = manager.cancel(id, RESULT_ID)
+
+    private fun progress(download: Download): Notification {
+        val percent = download.percent
+        val builder = builder(PROGRESS_CHANNEL)
+            .setContentTitle(download.statusText(context.resources))
+            .setContentText(context.getString(download.platform.label))
+            .setWhen(download.createdAt)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setGroup(PROGRESS_GROUP)
+        if (download.status != DownloadStatus.QUEUED) builder.setProgress(100, percent ?: 0, percent == null)
+        // Zapisu do galerii nie da się już przerwać.
+        if (download.status != DownloadStatus.SAVING) {
+            builder.addAction(0, context.getString(R.string.action_cancel), action(NotificationActionReceiver.CANCEL, download.id))
+        }
+        return builder.build()
+    }
+
+    private fun completed(download: Download): Notification {
+        val size = Formatter.formatShortFileSize(context, download.fileSizeBytes ?: 0)
+        val label = if (SignalShare.isInstalled(context)) R.string.action_send_to_signal else R.string.action_share
+        return builder(RESULT_CHANNEL)
+            .setContentTitle(context.getString(R.string.notification_done))
+            .setContentText(context.getString(R.string.notification_details, context.getString(download.platform.label), size))
+            .setLargeIcon(download.thumbnailPath?.let(BitmapFactory::decodeFile))
+            .setAutoCancel(true)
+            .addAction(0, context.getString(label), send(checkNotNull(download.localPath)))
+            .build()
+    }
+
+    private fun failed(download: Download): Notification = builder(RESULT_CHANNEL)
+        .setContentTitle(context.getString(R.string.notification_failed))
+        .setContentText(download.errorMessage)
+        .setSubText(context.getString(download.platform.label))
+        .setStyle(NotificationCompat.BigTextStyle().bigText(download.errorMessage))
+        .setAutoCancel(true)
+        .addAction(0, context.getString(R.string.action_retry), action(NotificationActionReceiver.RETRY, download.id))
+        .build()
+
+    private fun builder(channel: String) = NotificationCompat.Builder(context, channel)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentIntent(
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
+
+    // Adres w danych odróżnia od siebie przyciski różnych zadań.
+    private fun action(name: String, id: String): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        0,
+        Intent(context, NotificationActionReceiver::class.java).setAction(name).setData("clipbridge:$id".toUri()),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun send(localPath: String): PendingIntent = PendingIntent.getActivity(
+        context,
+        0,
+        SignalShare.sendActivity(context, localPath.toUri()),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    private fun show(tag: String, id: Int, notification: Notification) {
+        val allowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (allowed) manager.notify(tag, id, notification)
+    }
+
+    companion object {
+        const val WORKING_ID = 1
+        const val PROGRESS_ID = 2
+        const val RESULT_ID = 3
+        private const val PROGRESS_CHANNEL = "progress"
+        private const val RESULT_CHANNEL = "results"
+        private const val PROGRESS_GROUP = "progress"
+        private const val UPDATE_INTERVAL_MS = 500L
+    }
+}

@@ -30,6 +30,16 @@ class DownloadRepository(
     /** Wszystkie wpisy, od najnowszych. */
     fun observeAll(): Flow<List<Download>> = dao.observeAll()
 
+    /** Zadania, które jeszcze się nie skończyły, od najstarszych. */
+    fun observeActive(): Flow<List<Download>> = dao.observeWithStatus(
+        DownloadStatus.QUEUED,
+        DownloadStatus.DOWNLOADING,
+        DownloadStatus.PROCESSING,
+        DownloadStatus.SAVING,
+    )
+
+    suspend fun get(id: String): Download? = dao.get(id)
+
     /** Zadania czekające na start, od najstarszych. */
     suspend fun queued(): List<Download> {
         recover()
@@ -44,7 +54,12 @@ class DownloadRepository(
         return download
     }
 
-    suspend fun start(id: String): Boolean = move(id, DownloadStatus.DOWNLOADING) { it.copy(progress = null) }
+    /** Plik niedokończony w poprzedniej próbie ([Download.localPath]) trzeba usunąć wcześniej. */
+    suspend fun start(id: String): Boolean =
+        move(id, DownloadStatus.DOWNLOADING) { it.copy(progress = null, localPath = null) }
+
+    /** Praca przerwana przez system, a nie przez użytkownika. Zadanie wraca do kolejki. */
+    suspend fun interrupt(id: String): Boolean = change(id) { if (it.status in INTERRUPTIBLE) it.requeued() else null }
 
     suspend fun reportProgress(id: String, progress: EngineProgress): Boolean = change(id) { download ->
         val status = when (progress) {
@@ -57,7 +72,9 @@ class DownloadRepository(
         if (allowed) download.copy(status = status, progress = progress.fraction) else null
     }
 
-    suspend fun startSaving(id: String): Boolean = move(id, DownloadStatus.SAVING) { it.copy(progress = null) }
+    /** [localPath] zostaje w bazie od początku zapisu, żeby po zamknięciu aplikacji dało się usunąć resztki. */
+    suspend fun startSaving(id: String, localPath: String): Boolean =
+        move(id, DownloadStatus.SAVING) { it.copy(progress = null, localPath = localPath) }
 
     suspend fun complete(id: String, result: DownloadResult, localPath: String, thumbnailPath: String?): Boolean =
         move(id, DownloadStatus.COMPLETED) {
@@ -72,7 +89,7 @@ class DownloadRepository(
         }
 
     suspend fun fail(id: String, code: ErrorCode): Boolean = move(id, DownloadStatus.FAILED) {
-        it.copy(progress = null, errorCode = code, errorMessage = errorMessage(code))
+        it.copy(progress = null, localPath = null, errorCode = code, errorMessage = errorMessage(code))
     }
 
     /** Wpis zostaje do czasu sprzątnięcia plików. Potem usuwa go [removeCancelled]. */
@@ -107,13 +124,13 @@ class DownloadRepository(
     suspend fun recover() = recoverMutex.withLock {
         if (recovered) return@withLock
         database.withTransaction {
-            dao.withStatus(DownloadStatus.DOWNLOADING, DownloadStatus.PROCESSING, DownloadStatus.SAVING).forEach {
-                dao.update(it.copy(status = DownloadStatus.QUEUED, progress = null))
-            }
+            dao.withStatus(*INTERRUPTIBLE).forEach { dao.update(it.requeued()) }
             dao.deleteAll(DownloadStatus.CANCELLED)
         }
         recovered = true
     }
+
+    private fun Download.requeued() = copy(status = DownloadStatus.QUEUED, progress = null)
 
     private suspend fun move(id: String, next: DownloadStatus, edit: (Download) -> Download?): Boolean =
         change(id) { if (it.status.canMoveTo(next)) edit(it)?.copy(status = next) else null }
@@ -126,5 +143,9 @@ class DownloadRepository(
             if (changed != null) dao.update(changed)
             changed != null
         }
+    }
+
+    private companion object {
+        val INTERRUPTIBLE = arrayOf(DownloadStatus.DOWNLOADING, DownloadStatus.PROCESSING, DownloadStatus.SAVING)
     }
 }

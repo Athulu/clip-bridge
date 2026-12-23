@@ -97,7 +97,9 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.compose.material3)
 
+    implementation(libs.core.ktx)
     implementation(libs.coroutines.android)
+    implementation(libs.work.runtime)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.youtubedl.library)
@@ -111,6 +113,7 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.coroutines.android)
     debugImplementation(libs.compose.ui.test.manifest)
