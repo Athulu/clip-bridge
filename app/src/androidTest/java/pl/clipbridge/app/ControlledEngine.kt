@@ -22,6 +22,8 @@ class ControlledEngine : DownloadEngine {
     private val root = File(instrumentation.targetContext.cacheDir, "zastepczy-silnik")
     private val gates = ConcurrentHashMap<String, CompletableDeferred<ErrorCode?>>()
 
+    private val listeners = ConcurrentHashMap<String, (EngineProgress) -> Unit>()
+
     /** Linki, przy których praca trwa. */
     val active: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
     val requests: MutableList<String> = Collections.synchronizedList(mutableListOf())
@@ -35,6 +37,9 @@ class ControlledEngine : DownloadEngine {
     fun fail(url: String, code: ErrorCode) {
         gate(url).complete(code)
     }
+
+    /** Zgłasza postęp trwającego pobierania. */
+    fun progress(url: String, progress: EngineProgress) = checkNotNull(listeners[url]) { "Nic nie pobiera $url" }(progress)
 
     /** Następna próba znowu czeka na decyzję. */
     fun reset(url: String) {
@@ -50,6 +55,7 @@ class ControlledEngine : DownloadEngine {
         var finished = false
         try {
             onProgress(EngineProgress.Downloading(0.45f))
+            listeners[url] = onProgress
             gate(url).await()?.let { throw DownloadException(it) }
             val file = File(directory, "clip.mp4")
             instrumentation.context.assets.open("clip.mp4").use { input -> file.outputStream().use(input::copyTo) }
@@ -60,6 +66,7 @@ class ControlledEngine : DownloadEngine {
                 width = 320, height = 568, hasAudio = true, converted = false,
             )
         } finally {
+            listeners -= url
             active -= url
             if (!finished) directory.deleteRecursively()
         }
