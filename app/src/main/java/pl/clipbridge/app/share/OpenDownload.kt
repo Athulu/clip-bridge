@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.widget.Toast
-import androidx.annotation.StringRes
 import androidx.core.net.toUri
 import pl.clipbridge.app.R
 import pl.clipbridge.app.background.TAG
@@ -15,25 +14,14 @@ import pl.clipbridge.app.downloads.Download
 import pl.clipbridge.app.downloads.Platform
 import java.io.IOException
 
-/** Otwieranie filmu i oryginalnego posta w innych aplikacjach telefonu. */
+/** Otwieranie oryginalnego posta w innych aplikacjach telefonu. */
 object OpenDownload {
-    /** Odtwarza film z galerii w domyślnym odtwarzaczu telefonu. Etap 5 zastąpi go własnym podglądem. */
-    fun play(context: Context, download: Download) {
-        val video = download.localPath?.toUri()
-        when {
-            video == null || !videoExists(context.contentResolver, video) -> context.tell(R.string.send_file_missing)
-            !context.tryStart(playIntent(video)) -> context.tell(R.string.open_no_player)
-        }
-    }
-
     /** Otwiera post w aplikacji serwisu, a bez niej w domyślnej przeglądarce. */
     fun link(context: Context, download: Download) {
-        if (linkIntents(download).none { context.tryStart(it) }) context.tell(R.string.open_no_browser)
+        if (linkIntents(download).none { context.tryStart(it) }) {
+            Toast.makeText(context.applicationContext, R.string.open_no_browser, Toast.LENGTH_LONG).show()
+        }
     }
-
-    internal fun playIntent(video: Uri): Intent = Intent(Intent.ACTION_VIEW)
-        .setDataAndType(video, "video/mp4")
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /**
      * Kolejne próby. Aplikacja serwisu jest wskazana wprost, bo sam system otwiera ją tylko wtedy,
@@ -66,8 +54,6 @@ object OpenDownload {
         Log.w(TAG, "Aplikacja nie pozwala się otworzyć: ${intent.`package`}", e)
         false
     }
-
-    private fun Context.tell(@StringRes message: Int) = Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
 }
 
 /** Czy film nadal jest w galerii i aplikacja może go odczytać. */

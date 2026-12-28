@@ -9,13 +9,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import pl.clipbridge.app.history.HistoryActions
 import pl.clipbridge.app.history.HistoryScreen
 import pl.clipbridge.app.history.HistoryViewModel
+import pl.clipbridge.app.preview.PreviewActivity
 import pl.clipbridge.app.share.OpenDownload
+import pl.clipbridge.app.share.SignalShare
+import pl.clipbridge.app.share.signalInstalled
 
 class MainActivity : ComponentActivity() {
     private val model: HistoryViewModel by viewModels {
@@ -28,7 +32,8 @@ class MainActivity : ComponentActivity() {
             cancel = { model.cancel(it.id) },
             retry = { model.retry(it.id) },
             removeFailed = { model.removeFailed(it.id) },
-            play = { OpenDownload.play(this, it) },
+            play = { startActivity(PreviewActivity.intent(this, it.id)) },
+            send = { SignalShare.send(this, it.localPath?.toUri()) },
             openLink = { OpenDownload.link(this, it) },
         )
     }
@@ -46,7 +51,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ClipBridgeTheme {
                 val history by model.history.collectAsStateWithLifecycle()
-                HistoryScreen(history, actions)
+                HistoryScreen(history, actions, signalInstalled())
             }
         }
     }

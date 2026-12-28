@@ -9,7 +9,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 2. Baza i logika zadań | ukończony 2026-12-23 |
 | 3. Od Udostępnij do galerii | ukończony 2026-12-23 |
 | 4. Ekran Historii | ukończony 2026-12-28 |
-| 5. Podgląd i wysyłka z aplikacji | nie zaczęty |
+| 5. Podgląd i wysyłka z aplikacji | w trakcie |
 | 6. Usuwanie i zgodność z galerią | nie zaczęty |
 | 7. Ustawienia i wersja 1.0 | nie zaczęty |
 
@@ -185,7 +185,6 @@ Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.21, 2026-12-28), aktual
 
 Zostaje na później:
 
-- Własny odtwarzacz i Wyślij na Signal na karcie (etap 5). Do tego czasu obrazek otwiera film w odtwarzaczu telefonu (`OpenDownload.play`).
 - Usuwanie ukończonych wpisów, karta „Plik usunięty z urządzenia” i Wyczyść wszystko (etap 6). Przycisk Ustawienia (etap 7).
 
 ### GIF-y z X (poprawka po etapie 4)
@@ -194,3 +193,25 @@ Zostaje na później:
 - Gdy Android nie widzi wideo w pobranym pliku, silnik najpierw go przepakowuje bez utraty jakości, a gdy to nie wystarczy, konwertuje (`Conversion.repairs`). `NO_VIDEO` pojawia się dopiero, gdy zawiodą oba sposoby.
 - Emulator czyta te pliki bez naprawy, więc test udaje odmowę, a prawdziwe GIF-y sprawdzamy na telefonie.
 - Sprawdzone na telefonie (APK 0.1.26, 2026-12-28): `MMaxFan/status/2132743201945788846` (400x278, 4 s) i `mathsboi42/status/2132882104266469670` (480x390, 2 s) pobierają się po samym przepakowaniu, mają miniatury i oznaczenie GIF, a galeria zna ich wymiary i czas. GIF otwarty z karty odtwarza się. TikTok pobiera się jak dotąd, bez naprawy.
+
+## Etap 5
+
+Zrobione: podgląd filmu w aplikacji (pakiet `preview`, Media3 ExoPlayer) zamiast odtwarzacza telefonu, Wyślij na Signal na karcie i w podglądzie, Otwórz oryginalny link w podglądzie.
+
+Jak działa:
+
+- Obrazek na karcie otwiera `PreviewActivity` z identyfikatorem wpisu. Reszta karty nadal otwiera post.
+- Film zaczyna grać od razu. GIF-y i klipy do 60 sekund się zapętlają (`Download.loops`), dłuższe grają raz.
+- Odtwarzacz istnieje tylko, gdy ekran jest widoczny. Po powrocie i po obrocie telefonu wznawia w tym samym miejscu, a zatrzymany zostaje zatrzymany.
+- Wysyłka z powiadomienia, karty i podglądu to jedno `SignalShare.send`. Bez Signala przycisk nazywa się „Udostępnij” i otwiera menu systemowe.
+
+Decyzje:
+
+- Z karty i podglądu Signal otwiera się bez `FLAG_ACTIVITY_NEW_TASK`, żeby Wstecz wracało do Clip Bridge. Powiadomienie nadal go używa.
+- GIF nie przejmuje dźwięku, więc nie przerywa muzyki z innej aplikacji. Film ją zatrzymuje.
+- Ekran nie gaśnie w trakcie filmu, ale zapętlony klip podtrzymuje go tylko za pierwszym razem.
+- W poziomie przyciski stoją obok filmu.
+- Gdy pliku nie ma już w galerii, podgląd mówi to zamiast filmu. Karta „Plik usunięty z urządzenia” należy do etapu 6.
+- Na emulatorze o zapętlaniu decyduje czas z bazy, więc test długiego filmu używa krótkiego pliku.
+
+Zostaje na później: Usuń w podglądzie i na karcie (etap 6).

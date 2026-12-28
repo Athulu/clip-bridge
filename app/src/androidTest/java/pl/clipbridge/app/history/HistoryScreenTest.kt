@@ -54,6 +54,7 @@ class HistoryScreenTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var history by mutableStateOf<History?>(null)
+    private var signalInstalled by mutableStateOf(true)
     private var dark by mutableStateOf(false)
     private val pressed = mutableListOf<String>()
 
@@ -62,6 +63,7 @@ class HistoryScreenTest {
         retry = { pressed += "Ponów ${it.id}" },
         removeFailed = { pressed += "Usuń ${it.id}" },
         play = { pressed += "Film ${it.id}" },
+        send = { pressed += "Wyślij ${it.id}" },
         openLink = { pressed += "Post ${it.id}" },
     )
 
@@ -70,7 +72,7 @@ class HistoryScreenTest {
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.DarkMode(dark)) {
                 ClipBridgeTheme {
-                    HistoryScreen(history, actions)
+                    HistoryScreen(history, actions, signalInstalled)
                 }
             }
         }
@@ -158,6 +160,17 @@ class HistoryScreenTest {
         rule.onNodeWithText("example.com/video/1").performTouchInput { click(bottomRight - Offset(5f, 5f)) }
         rule.onNodeWithText("tiktok.com/@a/video/7").performClick()
         assertEquals(listOf("Film film-1", "Post film-1", "Post film-1", "Post zadanie"), pressed)
+    }
+
+    @Test
+    fun finishedCardSendsItsFilm() {
+        show(finished(1), current(DownloadStatus.DOWNLOADING))
+        rule.onNodeWithText("Wyślij na Signal").performClick()
+        assertEquals("Przycisk nie otwiera przy okazji posta", listOf("Wyślij film-1"), pressed)
+        signalInstalled = false
+        rule.onAllNodesWithText("Wyślij na Signal").assertCountEquals(0)
+        rule.onNodeWithText("Udostępnij").performClick()
+        assertEquals(listOf("Wyślij film-1", "Wyślij film-1"), pressed)
     }
 
     @Test

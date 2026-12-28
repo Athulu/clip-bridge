@@ -32,6 +32,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".preview.PreviewActivity"
+            android:exported="false" />
+
         <!-- Cel w menu Udostępnij. Nie ma okna, więc użytkownik zostaje w swojej aplikacji. -->
         <activity
             android:name=".share.ShareActivity"

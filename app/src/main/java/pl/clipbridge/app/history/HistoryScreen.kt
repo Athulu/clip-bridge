@@ -48,6 +48,7 @@ class HistoryActions(
     val retry: (Download) -> Unit,
     val removeFailed: (Download) -> Unit,
     val play: (Download) -> Unit,
+    val send: (Download) -> Unit,
     val openLink: (Download) -> Unit,
 )
 
@@ -57,6 +58,7 @@ class HistoryActions(
 fun HistoryScreen(
     history: History?,
     actions: HistoryActions,
+    signalInstalled: Boolean,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -73,7 +75,7 @@ fun HistoryScreen(
             history == null -> Unit
             history.current.isEmpty() && history.finished.isEmpty() -> Empty(Modifier.padding(padding))
             // Wcięcia są w środku listy, żeby karty przewijały się pod paskiem nawigacji.
-            else -> Downloads(history, actions, Modifier.fillMaxSize(), padding)
+            else -> Downloads(history, actions, signalInstalled, Modifier.fillMaxSize(), padding)
         }
     }
 }
@@ -94,6 +96,7 @@ private fun Empty(modifier: Modifier) {
 private fun Downloads(
     history: History,
     actions: HistoryActions,
+    signalInstalled: Boolean,
     modifier: Modifier,
     padding: PaddingValues,
 ) {
@@ -116,7 +119,9 @@ private fun Downloads(
             if (history.platforms.size > 1) {
                 item(key = "filter") { Filter(history.platforms, filter, { chosen = it }, Modifier.animateItem()) }
             }
-            items(finished, key = { it.id }, contentType = { "finished" }) { FinishedCard(it, actions, Modifier.animateItem()) }
+            items(finished, key = { it.id }, contentType = { "finished" }) {
+                FinishedCard(it, actions, signalInstalled, Modifier.animateItem())
+            }
         }
         item(key = "bottom") { Spacer(Modifier.height(12.dp)) }
     }
