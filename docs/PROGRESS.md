@@ -224,6 +224,8 @@ Checked on the phone (Galaxy S25, Android 17, APK 0.2.34, 2026-12-28), updated f
 - Links open the X app, and the browser for TikTok. Back from X goes to the home screen, because X starts its own task.
 - Found and fixed: portrait and landscape remembered the place in the film separately, so rotating started it again. The test only recreated the screen without rotating it; now it rotates.
 
+Checked again with APK 0.2.36, after two fixes: the film continues when the phone is rotated, in both directions. On History cards the thumbnail starts level with the platform icon and has equal margins above and below (user request, 2026-12-28).
+
 ## Stage 6
 
 Done: deleting from the card, by a swipe and from the preview, Clear all, automatic deletion, noticing missing files, Download again, and the case when the system refuses consent. All of it goes through `Removal` (package `background`).
