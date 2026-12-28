@@ -67,6 +67,8 @@ class YtDlpEngine internal constructor(
         return withContext(Dispatchers.IO) { updater.version() }
     }
 
+    override suspend fun lastCheck(): Long? = withContext(Dispatchers.IO) { updater.lastCheck() }
+
     /** Pierwsze uruchomienie rozpakowuje Pythona i ffmpeg, co trwa kilka sekund. */
     private suspend fun start() = startMutex.withLock {
         if (started) return@withLock

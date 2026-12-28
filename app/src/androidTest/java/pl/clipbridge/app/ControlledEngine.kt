@@ -74,6 +74,7 @@ class ControlledEngine : DownloadEngine {
 
     override suspend fun update() = UpdateOutcome.UP_TO_DATE
     override suspend fun version() = "2026.12.12"
+    override suspend fun lastCheck(): Long? = null
 
     fun delete() {
         root.deleteRecursively()

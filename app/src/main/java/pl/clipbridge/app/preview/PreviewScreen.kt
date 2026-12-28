@@ -21,8 +21,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -32,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import pl.clipbridge.app.R
 import pl.clipbridge.app.downloads.Download
 import pl.clipbridge.app.downloads.Platform
+import pl.clipbridge.app.history.DeleteDialog
 import pl.clipbridge.app.label
 import pl.clipbridge.app.share.SignalShare
 
@@ -43,7 +48,11 @@ fun PreviewScreen(
     onBack: () -> Unit,
     onSend: () -> Unit,
     onOpenLink: () -> Unit,
+    onDelete: () -> Unit,
 ) {
+    var deleting by rememberSaveable { mutableStateOf(false) }
+    if (deleting) DeleteDialog(onDelete) { deleting = false }
+    val askToDelete = { deleting = true }
     // Musi być ponad podziałem na układy, bo inaczej pion i poziom pamiętałyby miejsce osobno.
     val playback = rememberSaveable(saver = Playback.SAVER) { Playback() }
     Surface(Modifier.fillMaxSize()) {
@@ -55,14 +64,14 @@ fun PreviewScreen(
                     Column(Modifier.width(240.dp).fillMaxHeight()) {
                         Title(download.platform, onBack)
                         Spacer(Modifier.weight(1f))
-                        Buttons(signalInstalled, onSend, onOpenLink)
+                        Buttons(signalInstalled, onSend, onOpenLink, askToDelete)
                     }
                 }
             } else {
                 Column {
                     Title(download.platform, onBack)
                     VideoPlayer(video, download, playback, Modifier.weight(1f).fillMaxWidth())
-                    Buttons(signalInstalled, onSend, onOpenLink)
+                    Buttons(signalInstalled, onSend, onOpenLink, askToDelete)
                 }
             }
         }
@@ -78,13 +87,16 @@ private fun Title(platform: Platform, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Buttons(signalInstalled: Boolean, onSend: () -> Unit, onOpenLink: () -> Unit) {
+private fun Buttons(signalInstalled: Boolean, onSend: () -> Unit, onOpenLink: () -> Unit, onDelete: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(8.dp)) {
         Button(onSend, Modifier.fillMaxWidth()) {
             Text(stringResource(SignalShare.label(signalInstalled)), textAlign = TextAlign.Center)
         }
         OutlinedButton(onOpenLink, Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.action_open_original), textAlign = TextAlign.Center)
+        }
+        TextButton(onDelete, Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
         }
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pl.clipbridge.app.R
 import pl.clipbridge.app.downloads.Download
+import pl.clipbridge.app.downloads.DownloadStatus
 import pl.clipbridge.app.downloads.Platform
 import pl.clipbridge.app.label
 
@@ -54,6 +55,12 @@ class HistoryActions(
     val send: (Download) -> Unit,
     val openLink: (Download) -> Unit,
     val openSettings: () -> Unit,
+    /** Pobiera film z wklejonego linku. */
+    val add: (link: String) -> Unit,
+    /** Usuwa ukończony wpis razem z plikiem, bez pytania. */
+    val delete: (Download) -> Unit,
+    /** Usuwa ukończone i nieudane wpisy, a gdy wartość to true, także pliki. */
+    val clear: (Boolean) -> Unit,
 )
 
 /** Główny ekran aplikacji. Zanim baza odpowie, [history] jest null i lista się nie pokazuje. */
@@ -64,6 +71,10 @@ fun HistoryScreen(
     actions: HistoryActions,
     signalInstalled: Boolean,
 ) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    val clearable = history != null && (history.finished.isNotEmpty() || history.current.any { it.status == DownloadStatus.FAILED })
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -71,7 +82,17 @@ fun HistoryScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
+                navigationIcon = {
+                    IconButton(onClick = { adding = true }) {
+                        Icon(painterResource(R.drawable.ic_add), stringResource(R.string.add_title))
+                    }
+                },
                 actions = {
+                    if (clearable) {
+                        IconButton(onClick = { clearing = true }) {
+                            Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.action_clear))
+                        }
+                    }
                     IconButton(onClick = actions.openSettings) {
                         Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
                     }
@@ -84,8 +105,15 @@ fun HistoryScreen(
             history == null -> Unit
             history.current.isEmpty() && history.finished.isEmpty() -> Empty(Modifier.padding(padding))
             // Wcięcia są w środku listy, żeby karty przewijały się pod paskiem nawigacji.
-            else -> Downloads(history, actions, signalInstalled, Modifier.fillMaxSize(), padding)
+            else -> Downloads(history, actions, { deleting = it.id }, signalInstalled, Modifier.fillMaxSize(), padding)
         }
+    }
+
+    if (adding) AddLinkDialog(actions.add) { adding = false }
+    if (clearing) ClearDialog(actions.clear) { clearing = false }
+    // Wpis mógł w tym czasie zniknąć, na przykład przez automatyczne usuwanie.
+    history?.finished?.firstOrNull { it.id == deleting }?.let { film ->
+        DeleteDialog({ actions.delete(film) }) { deleting = null }
     }
 }
 
@@ -105,6 +133,7 @@ private fun Empty(modifier: Modifier) {
 private fun Downloads(
     history: History,
     actions: HistoryActions,
+    onDelete: (Download) -> Unit,
     signalInstalled: Boolean,
     modifier: Modifier,
     padding: PaddingValues,
@@ -129,7 +158,7 @@ private fun Downloads(
                 item(key = "filter") { Filter(history.platforms, filter, { chosen = it }, Modifier.animateItem()) }
             }
             items(finished, key = { it.id }, contentType = { "finished" }) {
-                FinishedCard(it, actions, signalInstalled, Modifier.animateItem())
+                FinishedCard(it, actions, onDelete, signalInstalled, Modifier.animateItem())
             }
         }
         item(key = "bottom") { Spacer(Modifier.height(12.dp)) }

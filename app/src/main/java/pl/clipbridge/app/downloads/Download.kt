@@ -28,6 +28,5 @@ data class Download(
     val fileSizeBytes: Long? = null,
     val durationSec: Int? = null,
     val errorCode: ErrorCode? = null,
-    val errorMessage: String? = null,
     val completedAt: Long? = null,
 )

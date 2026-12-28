@@ -1,33 +1,40 @@
 package pl.clipbridge.app.downloads
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
-import androidx.room.migration.Migration
+import androidx.room.migration.AutoMigrationSpec
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Każda zmiana tabel wymaga podniesienia [VERSION] i wpisu w [MIGRATIONS].
+ * Każda zmiana tabel wymaga podniesienia [VERSION] i migracji.
  * Celowo nie ma tu awaryjnego czyszczenia bazy: bez migracji użytkownik straciłby Historię.
  */
-@Database(entities = [Download::class], version = ClipBridgeDatabase.VERSION)
+@Database(
+    entities = [Download::class],
+    version = ClipBridgeDatabase.VERSION,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = ClipBridgeDatabase.WithoutErrorMessage::class)],
+)
 abstract class ClipBridgeDatabase : RoomDatabase() {
     abstract fun downloads(): DownloadDao
 
+    /** Opis błędu powstaje z kodu przy wyświetlaniu, bo zapisany zostałby w dawnym języku. */
+    @DeleteColumn(tableName = "downloads", columnName = "errorMessage")
+    class WithoutErrorMessage : AutoMigrationSpec
+
     companion object {
-        const val VERSION = 1
+        const val VERSION = 2
         const val FILE_NAME = "clipbridge.db"
-        private val MIGRATIONS = emptyArray<Migration>()
 
         fun open(context: Context, name: String = FILE_NAME): ClipBridgeDatabase =
-            Room.databaseBuilder(context, ClipBridgeDatabase::class.java, name)
-                .addMigrations(*MIGRATIONS)
-                .build()
+            Room.databaseBuilder(context, ClipBridgeDatabase::class.java, name).build()
     }
 }
 
@@ -54,6 +61,12 @@ interface DownloadDao {
 
     @Query("DELETE FROM downloads WHERE id = :id AND status = :status")
     suspend fun delete(id: String, status: DownloadStatus): Int
+
+    @Query("SELECT id FROM downloads")
+    suspend fun ids(): List<String>
+
+    @Query("SELECT * FROM downloads WHERE id = :id")
+    fun observe(id: String): Flow<Download?>
 
     @Query("DELETE FROM downloads WHERE status = :status")
     suspend fun deleteAll(status: DownloadStatus)

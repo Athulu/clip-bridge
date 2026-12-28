@@ -34,6 +34,7 @@ class MigrationTest {
                     "INSERT INTO downloads (id, sourceUrl, platform, createdAt, status, fileMissing, localPath, completedAt) " +
                         "VALUES ('a', 'https://x.com/a', 'X_TWITTER', 5, 'COMPLETED', 0, 'content://media/1', 6)",
                 )
+                if (version == 1) it.execSQL("UPDATE downloads SET errorMessage = 'opis'")
             }
             val database = ClipBridgeDatabase.open(instrumentation.targetContext, DATABASE)
             try {

@@ -8,6 +8,9 @@ import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -185,12 +188,24 @@ class PreviewTest {
             waitUntil("komunikat") {
                 screen.view {
                     it.findViewById<TextView>(androidx.media3.ui.R.id.exo_error_message).run { text.toString().takeIf { isShown } }
-                } == "Tego filmu nie ma już w galerii."
+                } == "This video is no longer in the gallery."
             }
-            rule.onNodeWithText("Udostępnij").performClick()
+            rule.onNodeWithText("Share").performClick()
             instrumentation.waitForIdleSync()
             assertEquals("Skasowanego filmu nie ma czego wysyłać", emptyList<Intent>(), opened)
         }
+    }
+
+    @Test
+    fun deletingFromPreviewRemovesFileAndClosesScreen() {
+        val download = save("clip.mp4", MediaType.VIDEO_MP4, 3)
+        preview(download).use { screen ->
+            rule.waitUntil("przycisk", 30_000) { rule.onAllNodesWithText("Delete").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("Delete").performClick()
+            rule.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+            waitUntil("zamknięcie") { screen.state == Lifecycle.State.DESTROYED }
+        }
+        runBlocking { assertEquals(setOf(saved.single()), gallery.missing(saved)) }
     }
 
     @Test
@@ -213,16 +228,16 @@ class PreviewTest {
     fun previewSendsFilmAndOpensPost() {
         val download = save("clip.mp4", MediaType.VIDEO_MP4, 3)
         preview(download).use { screen ->
-            rule.waitUntil(10_000) { rule.onAllNodesWithText("Udostępnij").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithText("Udostępnij").performClick()
+            rule.waitUntil(10_000) { rule.onAllNodesWithText("Share").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("Share").performClick()
             assertSends(saved.single())
             opened.clear()
 
-            rule.onNodeWithText("Otwórz oryginalny link").performClick()
+            rule.onNodeWithText("Open original link").performClick()
             waitUntil("post") { synchronized(opened) { opened.isNotEmpty() } }
             assertEquals(POST, opened.first().dataString)
 
-            rule.onNodeWithContentDescription("Wróć").performClick()
+            rule.onNodeWithContentDescription("Back").performClick()
             waitUntil("zamknięcie") { screen.state == Lifecycle.State.DESTROYED }
         }
     }
@@ -231,15 +246,15 @@ class PreviewTest {
     fun historyCardOpensPreviewAndSends() {
         save("clip.mp4", MediaType.VIDEO_MP4, 3)
         ActivityScenario.launch(MainActivity::class.java).use {
-            rule.waitUntil(10_000) { rule.onAllNodesWithText("Udostępnij").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithText("Udostępnij").performClick()
+            rule.waitUntil(10_000) { rule.onAllNodesWithText("Share").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithText("Share").performClick()
             assertSends(saved.single())
 
-            rule.onNodeWithContentDescription("Odtwórz film").performClick()
-            rule.waitUntil(10_000) { rule.onAllNodesWithText("Otwórz oryginalny link").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithContentDescription("Wróć").performClick()
-            rule.waitUntil(10_000) { rule.onAllNodesWithText("Otwórz oryginalny link").fetchSemanticsNodes().isEmpty() }
-            rule.onNodeWithContentDescription("Odtwórz film").assertExists()
+            rule.onNodeWithContentDescription("Play video").performClick()
+            rule.waitUntil(10_000) { rule.onAllNodesWithText("Open original link").fetchSemanticsNodes().isNotEmpty() }
+            rule.onNodeWithContentDescription("Back").performClick()
+            rule.waitUntil(10_000) { rule.onAllNodesWithText("Open original link").fetchSemanticsNodes().isEmpty() }
+            rule.onNodeWithContentDescription("Play video").assertExists()
         }
     }
 

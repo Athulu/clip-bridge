@@ -43,12 +43,13 @@ class DownloadWorker(context: Context, parameters: WorkerParameters) : Coroutine
 
         /**
          * Domyślnie dokłada przebieg za trwającym, więc zadanie dodane w ostatniej chwili nie przepadnie.
-         * Bez internetu praca czeka na połączenie.
+         * Bez internetu praca czeka na połączenie, a gdy użytkownik tak wybrał, na sieć bez limitu danych.
          */
         fun schedule(context: Context, policy: ExistingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE) {
+            val mobileData = (context.applicationContext as ClipBridgeApp).settings.state.value.mobileData
             val request = OneTimeWorkRequestBuilder<DownloadWorker>()
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED))
+                .setConstraints(Constraints(requiredNetworkType = if (mobileData) NetworkType.CONNECTED else NetworkType.UNMETERED))
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(UNIQUE_NAME, policy, request)
         }

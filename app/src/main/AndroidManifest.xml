@@ -45,6 +45,12 @@
             android:label="@string/settings"
             android:parentActivityName=".MainActivity" />
 
+        <activity
+            android:name=".guide.GuideActivity"
+            android:exported="false"
+            android:label="@string/guide"
+            android:parentActivityName=".settings.SettingsActivity" />
+
         <!-- Podaje instalatorowi pobrany plik aktualizacji. -->
         <provider
             android:name="androidx.core.content.FileProvider"

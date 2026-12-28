@@ -18,6 +18,7 @@ import pl.clipbridge.app.engine.EngineProgress
 import pl.clipbridge.app.engine.ErrorCode
 import pl.clipbridge.app.engine.MediaType
 import pl.clipbridge.app.message
+import pl.clipbridge.app.settings.Language
 import java.io.File
 
 /** Prawdziwa baza w pliku. Ponowne otwarcie udaje zamknięcie i start aplikacji. */
@@ -47,7 +48,7 @@ class DownloadRepositoryTest {
 
     private fun open() {
         database = ClipBridgeDatabase.open(context, DATABASE)
-        repository = DownloadRepository(database, errorMessage = { context.getString(it.message) }, now = { time })
+        repository = DownloadRepository(database, now = { time })
     }
 
     private fun restartApp() {
@@ -74,7 +75,6 @@ class DownloadRepositoryTest {
         fileSizeBytes = 10,
         durationSec = 3,
         errorCode = ErrorCode.NETWORK,
-        errorMessage = "opis",
         completedAt = 6,
     )
 
@@ -150,14 +150,13 @@ class DownloadRepositoryTest {
     }
 
     @Test
-    fun failureHasPolishMessageAndRetryStartsClean() = runBlocking {
+    fun retryAfterFailureStartsClean() = runBlocking {
         val id = add()
         val fresh = get(id)
         repository.start(id)
         repository.fail(id, ErrorCode.LOGIN_REQUIRED)
         val failed = checkNotNull(get(id))
         assertEquals(ErrorCode.LOGIN_REQUIRED, failed.errorCode)
-        assertEquals("Film wymaga zalogowania. Aplikacja pobiera tylko publiczne materiały.", failed.errorMessage)
 
         time = 9_000
         assertTrue(repository.retry(id))
@@ -260,10 +259,27 @@ class DownloadRepositoryTest {
     }
 
     @Test
-    fun everyErrorHasItsOwnMessage() {
-        val messages = ErrorCode.entries.map { context.getString(it.message) }
+    fun everyErrorHasItsOwnMessageInEveryLanguage() {
+        val messages = Language.entries.flatMap { language ->
+            val texts = context.createConfigurationContext(language.configuration())
+            ErrorCode.entries.map { texts.getString(it.message) }
+        }
         assertTrue(messages.all { it.isNotBlank() })
         assertEquals(messages.size, messages.toSet().size)
+    }
+
+    @Test
+    fun missingFileConcernsOnlyTheSameFinishedFile() = runBlocking {
+        val done = entry("gotowe", DownloadStatus.COMPLETED).copy(fileMissing = false)
+        val queued = entry("czeka", DownloadStatus.QUEUED).copy(fileMissing = false)
+        listOf(done, queued).forEach { database.downloads().insert(it) }
+        assertFalse(repository.setMissing(done.id, "content://media/inny", true))
+        assertFalse(repository.setMissing(queued.id, "content://media/1", true))
+        assertTrue(repository.setMissing(done.id, "content://media/1", true))
+        assertEquals(done.copy(fileMissing = true), get(done.id))
+        assertFalse(repository.removeCompleted(queued.id))
+        assertTrue(repository.removeCompleted(done.id))
+        assertNull(get(done.id))
     }
 
     private companion object {

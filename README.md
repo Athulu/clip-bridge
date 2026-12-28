@@ -1,13 +1,54 @@
 # Clip Bridge
 
-Prywatna aplikacja na Androida. Zamienia udostępniony link z X, Instagrama, TikToka, YouTube Shorts lub Facebooka w film w galerii, gotowy do dołączenia w Signalu. Wszystko dzieje się na telefonie, bez serwera.
+A private Android app. Share a link from X, Instagram, TikTok, YouTube Shorts or Facebook, and the video lands in your gallery, ready to attach in Signal. Everything happens on the phone. There is no server and no account.
 
-Stan prac, testy i podpisywanie opisuje [docs/POSTEP.md](docs/POSTEP.md).
+| History | Settings |
+|---|---|
+| <img src="docs/images/history.png" width="260" alt="History with one download in progress and three finished videos"> | <img src="docs/images/settings.png" width="260" alt="Settings with language, mobile data and automatic deletion"> |
 
-## Instalacja i aktualizacje
+## Install
 
-Podpisany plik APK jest w [najnowszym wydaniu](https://github.com/Athulu/clip-bridge/releases/latest). Działa na telefonach z Androidem 10 lub nowszym i procesorem arm64. O następnych wydaniach aplikacja informuje sama, a pytania można wyłączyć w Ustawieniach.
+You need Android 10 or newer and an arm64 phone, which is nearly every phone sold in recent years.
 
-## Licencja
+1. On the phone, open the [latest release](https://github.com/Athulu/clip-bridge/releases/latest) and download the `clip-bridge-….apk` file.
+2. Open the downloaded file. Android asks you to allow installing apps from your browser. Allow it and go back.
+3. Tap **Install**, then open the app. A short guide shows how to use it.
 
-GPL-3.0, tekst w pliku [LICENSE](LICENSE). Wynika to z użycia biblioteki [youtubedl-android](https://github.com/yausername/youtubedl-android), która ma tę samą licencję.
+Google Play Protect may warn about the app or offer to scan it, because it does not come from Google Play. Download it only from this repository, and leave Play Protect turned on.
+
+## Use
+
+The example shows X. Instagram, TikTok, YouTube and Facebook work the same way.
+
+| 1. Tap **Share** under a video | 2. Choose **Share via** | 3. Pick **Clip Bridge** | 4. Watch the notifications |
+|---|---|---|---|
+| <img src="docs/images/guide-1-share.png" width="190" alt="The Share button under a post in X"> | <img src="docs/images/guide-2-share-via.png" width="190" alt="Share via at the bottom of the share menu"> | <img src="docs/images/guide-3-pick-app.png" width="190" alt="Clip Bridge in the list of apps"> | <img src="docs/images/guide-4-notifications.png" width="190" alt="Notifications: downloading, then a finished video with Send to Signal"> |
+
+The finished video is in the ClipBridge album in your gallery. Tap **Send to Signal** in the notification or in the app and choose who gets it.
+
+In the app you can also:
+
+- **Paste a link:** tap the plus in the top left corner, paste the link and tap **Download**.
+- **Watch a video:** tap its picture. Tap the rest of the card to open the original post.
+- **Delete a video:** tap **Delete** or swipe the card. The trash icon at the top clears the whole history.
+- **Change settings:** the gear at the top has the language, mobile data, automatic deletion, updates and this guide.
+
+Only public posts work. The app never signs in to any service.
+
+## Updates
+
+The app tells you about new releases when you open it. If you decline, it stays quiet until the next one. In Settings you can update at any time or turn the check off.
+
+If you install a new APK by hand, install it over the old one. Uninstalling the app deletes its history. The videos stay in the gallery.
+
+## Languages
+
+English by default, Polish in Settings.
+
+## Development
+
+Status, decisions, tests and signing are described in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE). It follows from using [youtubedl-android](https://github.com/yausername/youtubedl-android), which has the same license.

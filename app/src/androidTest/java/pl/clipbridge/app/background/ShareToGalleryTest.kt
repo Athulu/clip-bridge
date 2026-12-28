@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.service.notification.StatusBarNotification
 import androidx.core.net.toUri
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkManager
@@ -29,6 +30,7 @@ import pl.clipbridge.app.downloads.DownloadStatus
 import pl.clipbridge.app.downloads.Platform
 import pl.clipbridge.app.engine.ErrorCode
 import pl.clipbridge.app.eventually
+import pl.clipbridge.app.MainActivity
 import pl.clipbridge.app.notificationPermission
 import java.io.File
 
@@ -129,8 +131,8 @@ class ShareToGalleryTest {
     fun sharedLinkEndsInGallery() = runBlocking {
         share("Zobacz ten film! $TIKTOK #fyp")
         val working = waitFor(TIKTOK, DownloadStatus.DOWNLOADING)
-        val progress = notification(working.id, DownloadNotifications.PROGRESS_ID) { it.notification.title == "Pobieranie 45%" }
-        assertEquals("Anuluj", progress.actions.single().title)
+        val progress = notification(working.id, DownloadNotifications.PROGRESS_ID) { it.notification.title == "Downloading 45%" }
+        assertEquals("Cancel", progress.actions.single().title)
         eventually("powiadomienie usługi") {
             system.activeNotifications.firstOrNull { it.id == DownloadNotifications.WORKING_ID }
         }
@@ -163,8 +165,8 @@ class ShareToGalleryTest {
         eventually("zniknięcie plików roboczych") { true.takeIf { engine.leftovers.isEmpty() } }
 
         val result = notification(done.id, DownloadNotifications.RESULT_ID)
-        assertEquals("Film jest w galerii", result.title)
-        assertEquals("Emulator nie ma Signala", "Udostępnij", result.actions.single().title)
+        assertEquals("The video is in your gallery", result.title)
+        assertEquals("Emulator nie ma Signala", "Share", result.actions.single().title)
         noNotification(done.id, DownloadNotifications.PROGRESS_ID)
         eventually("koniec usługi") {
             true.takeIf { system.activeNotifications.none { it.id == DownloadNotifications.WORKING_ID } }
@@ -186,7 +188,7 @@ class ShareToGalleryTest {
     fun cancelFromNotificationRemovesEverything() = runBlocking {
         share(TIKTOK)
         val id = waitFor(TIKTOK, DownloadStatus.DOWNLOADING).id
-        notification(id, DownloadNotifications.PROGRESS_ID).press("Anuluj")
+        notification(id, DownloadNotifications.PROGRESS_ID).press("Cancel")
         eventually("zniknięcie wpisu") { true.takeIf { entry(TIKTOK) == null } }
         noNotification(id, DownloadNotifications.PROGRESS_ID)
         assertEquals(emptySet<String>(), engine.active)
@@ -201,19 +203,47 @@ class ShareToGalleryTest {
         share(TIKTOK)
         val id = waitFor(TIKTOK, DownloadStatus.FAILED).id
         val failure = notification(id, DownloadNotifications.RESULT_ID)
-        assertEquals("Nie udało się pobrać filmu", failure.title)
+        assertEquals("The video could not be downloaded", failure.title)
         assertEquals(
-            "Film wymaga zalogowania. Aplikacja pobiera tylko publiczne materiały.",
+            "This video requires signing in. The app downloads only public content.",
             failure.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
         )
         assertEquals(emptyList<Uri>(), files())
 
         engine.reset(TIKTOK)
         engine.finish(TIKTOK)
-        failure.press("Ponów")
+        failure.press("Retry")
         assertEquals(id, waitFor(TIKTOK, DownloadStatus.COMPLETED).id)
-        notification(id, DownloadNotifications.RESULT_ID) { it.notification.title == "Film jest w galerii" }
+        notification(id, DownloadNotifications.RESULT_ID) { it.notification.title == "The video is in your gallery" }
         assertEquals(1, files().size)
+    }
+
+    @Test
+    fun openingTheAppClearsResultsButNotProgress() = runBlocking {
+        engine.finish("$TIKTOK/1")
+        share("$TIKTOK/1")
+        val done = waitFor("$TIKTOK/1", DownloadStatus.COMPLETED).id
+        notification(done, DownloadNotifications.RESULT_ID)
+        engine.fail("$TIKTOK/2", ErrorCode.UNAVAILABLE)
+        share("$TIKTOK/2")
+        val failed = waitFor("$TIKTOK/2", DownloadStatus.FAILED).id
+        notification(failed, DownloadNotifications.RESULT_ID)
+        share("$TIKTOK/3")
+        val working = waitFor("$TIKTOK/3", DownloadStatus.DOWNLOADING).id
+        val progress = notification(working, DownloadNotifications.PROGRESS_ID)
+        assertFalse("Postęp nie podbija licznika", system.getNotificationChannel(progress.channelId).canShowBadge())
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            noNotification(done, DownloadNotifications.RESULT_ID)
+            noNotification(failed, DownloadNotifications.RESULT_ID)
+            notification(working, DownloadNotifications.PROGRESS_ID)
+            // Wynik, który przyszedł przy otwartej Historii, znika po jej zamknięciu.
+            engine.finish("$TIKTOK/3")
+            waitFor("$TIKTOK/3", DownloadStatus.COMPLETED)
+            notification(working, DownloadNotifications.RESULT_ID)
+        }
+        noNotification(working, DownloadNotifications.RESULT_ID)
+        Unit
     }
 
     @Test
@@ -224,7 +254,7 @@ class ShareToGalleryTest {
         waitFor("$TIKTOK/2", DownloadStatus.DOWNLOADING)
         share("$TIKTOK/3")
         val third = waitFor("$TIKTOK/3", DownloadStatus.QUEUED)
-        assertEquals("W kolejce", notification(third.id, DownloadNotifications.PROGRESS_ID).title)
+        assertEquals("Queued", notification(third.id, DownloadNotifications.PROGRESS_ID).title)
         delay(1_000)
         assertEquals(setOf("$TIKTOK/1", "$TIKTOK/2"), engine.active.toSet())
 
@@ -262,7 +292,7 @@ class ShareToGalleryTest {
         waitFor("$TIKTOK/2", DownloadStatus.DOWNLOADING)
         share("$TIKTOK/3")
         val id = waitFor("$TIKTOK/3", DownloadStatus.QUEUED).id
-        notification(id, DownloadNotifications.PROGRESS_ID).press("Anuluj")
+        notification(id, DownloadNotifications.PROGRESS_ID).press("Cancel")
         eventually("zniknięcie wpisu") { true.takeIf { entry("$TIKTOK/3") == null } }
         engine.finish("$TIKTOK/1")
         engine.finish("$TIKTOK/2")

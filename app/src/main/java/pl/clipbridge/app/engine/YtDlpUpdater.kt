@@ -39,6 +39,8 @@ internal class YtDlpUpdater(
         update()
     }
 
+    fun lastCheck(): Long? = readState().first.takeIf { it > 0 }
+
     suspend fun update(): UpdateOutcome = withContext(Dispatchers.IO) {
         val download = File(binary.parentFile, "${binary.name}.new")
         val sums = File(binary.parentFile, "${binary.name}.sums")

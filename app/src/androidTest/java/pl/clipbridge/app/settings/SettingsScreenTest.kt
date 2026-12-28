@@ -8,6 +8,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +25,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import pl.clipbridge.app.ClipBridgeTheme
+import pl.clipbridge.app.engine.UpdateOutcome
 import pl.clipbridge.app.updates.AppRelease
 import pl.clipbridge.app.updates.InstallUpdate
 import pl.clipbridge.app.updates.UpdateDialog
@@ -36,14 +40,25 @@ class SettingsScreenTest {
 
     private val release = AppRelease(31, "0.2.31", 80_000_000, "suma", "Lista nowości")
     private var state by mutableStateOf(UpdateState(automatic = true))
+    private var settings by mutableStateOf(SettingsState())
+    private var engine by mutableStateOf(EngineState())
+    private var permissions by mutableStateOf(Permissions(notifications = true, background = true))
     private val pressed = mutableListOf<String>()
 
     private fun show() = rule.setContent {
         ClipBridgeTheme {
             SettingsScreen(
-                state, "0.2.30",
+                settings, engine, permissions, state, "0.2.30",
                 SettingsActions(
-                    back = { pressed += "Wróć" },
+                    back = { pressed += "Back" },
+                    setLanguage = { settings = settings.copy(language = it) },
+                    setMobileData = { settings = settings.copy(mobileData = it) },
+                    expired = { if (it == AutoDelete.DAY) 2 else 0 },
+                    setAutoDelete = { settings = settings.copy(autoDelete = it) },
+                    openGuide = { pressed += "Instrukcja" },
+                    updateEngine = { pressed += "Silnik" },
+                    openNotifications = { pressed += "Powiadomienia" },
+                    openApplication = { pressed += "Aplikacja" },
                     setAutomatic = { state = state.copy(automatic = it) },
                     check = { pressed += "Sprawdź" },
                     update = { pressed += "Aktualizuj" },
@@ -55,39 +70,84 @@ class SettingsScreenTest {
     @Test
     fun showsVersionAndAuthors() {
         show()
-        rule.onNodeWithText("Wersja: 0.2.30").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Version: 0.2.30").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Author: Nikodem Wójciak & Claude").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithContentDescription("Wróć").performClick()
-        assertEquals(listOf("Wróć"), pressed)
+        rule.onNodeWithContentDescription("Back").performClick()
+        assertEquals(listOf("Back"), pressed)
+    }
+
+    @Test
+    fun choosesLanguageAndNetwork() {
+        show()
+        fun option(text: String) = rule.onNode(isSelectable() and hasText(text)).performScrollTo()
+        option("English").assertIsSelected()
+        option("Polski").performClick().assertIsSelected()
+        assertEquals(Language.POLISH, settings.language)
+        rule.onNode(isToggleable() and hasText("Use mobile data")).performScrollTo().assertIsOn().performClick().assertIsOff()
+        rule.onNodeWithText("Show the guide").performScrollTo().performClick()
+        assertEquals(listOf("Instrukcja"), pressed)
+    }
+
+    @Test
+    fun autoDeleteAsksWhenFilmsWouldDisappearAtOnce() {
+        show()
+        fun option(text: String) = rule.onNode(isSelectable() and hasText(text)).performScrollTo()
+        option("Off").assertIsSelected()
+        option("After 7 days").performClick()
+        rule.waitForIdle()
+        assertEquals("Nic nie znika od razu", AutoDelete.WEEK, settings.autoDelete)
+
+        option("After 24 hours").performClick()
+        rule.onNodeWithText("2 videos are already older", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Cancel").performClick()
+        assertEquals(AutoDelete.WEEK, settings.autoDelete)
+        option("After 24 hours").performClick()
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(AutoDelete.DAY, settings.autoDelete)
+    }
+
+    @Test
+    fun showsEngineAndPermissions() {
+        show()
+        engine = EngineState(version = "2026.12.12", outcome = UpdateOutcome.UP_TO_DATE)
+        rule.onNodeWithText("yt-dlp 2026.12.12").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("The engine is up to date.").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Update now").performScrollTo().performClick()
+        rule.onAllNodesWithText("Allowed", substring = true).assertCountEquals(2)
+        permissions = Permissions(notifications = false, background = false)
+        rule.onNodeWithText("Blocked.", substring = true).performScrollTo().performClick()
+        rule.onNodeWithText("Restricted.", substring = true).performScrollTo().performClick()
+        assertEquals(listOf("Silnik", "Powiadomienia", "Aplikacja"), pressed)
     }
 
     @Test
     fun automaticCheckCanBeSwitchedOff() {
         show()
-        rule.onNode(isToggleable()).assertIsOn().performClick().assertIsOff().performClick().assertIsOn()
+        val switch = rule.onNode(isToggleable() and hasText("Check automatically")).performScrollTo()
+        switch.assertIsOn().performClick().assertIsOff().performClick().assertIsOn()
     }
 
     @Test
     fun leadsFromCheckToUpdate() {
         show()
-        rule.onNodeWithText("Sprawdź aktualizacje").performClick()
+        rule.onNodeWithText("Check for updates").performScrollTo().performClick()
         state = state.copy(step = UpdateStep.UpToDate)
-        rule.onNodeWithText("Masz najnowszą wersję.").assertIsDisplayed()
+        rule.onNodeWithText("You have the latest version.").performScrollTo().assertIsDisplayed()
         state = state.copy(step = UpdateStep.CheckFailed)
-        rule.onNodeWithText("Nie udało się sprawdzić aktualizacji", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Couldn't check for updates", substring = true).performScrollTo().assertIsDisplayed()
 
         state = state.copy(available = release, step = UpdateStep.Idle)
-        rule.onNodeWithText("Dostępna wersja 0.2.31").assertIsDisplayed()
-        rule.onNodeWithText("Lista nowości").assertIsDisplayed()
-        rule.onNodeWithText("Aktualizuj").performClick()
+        rule.onNodeWithText("Version 0.2.31 is available").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Lista nowości").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Update").performScrollTo().performClick()
         assertEquals(listOf("Sprawdź", "Aktualizuj"), pressed)
 
         state = state.copy(step = UpdateStep.Downloading(0.45f))
-        rule.onNodeWithText("Pobieranie 45%").assertIsDisplayed()
-        rule.onAllNodesWithText("Aktualizuj").assertCountEquals(0)
+        rule.onNodeWithText("Downloading 45%").performScrollTo().assertIsDisplayed()
+        rule.onAllNodesWithText("Update").assertCountEquals(0)
         state = state.copy(step = UpdateStep.DownloadFailed)
-        rule.onNodeWithText("Nie udało się pobrać aktualizacji. Spróbuj ponownie.").assertIsDisplayed()
-        rule.onNodeWithText("Aktualizuj").assertIsDisplayed()
+        rule.onNodeWithText("Couldn't download the update. Try again.").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Update").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -95,9 +155,9 @@ class SettingsScreenTest {
         rule.setContent {
             ClipBridgeTheme { UpdateDialog(release, onUpdate = { pressed += "Tak" }, onDecline = { pressed += "Nie" }) }
         }
-        rule.onNodeWithText("Dostępna wersja 0.2.31").assertIsDisplayed()
-        rule.onNodeWithText("Aktualizuj").performClick()
-        rule.onNodeWithText("Nie teraz").performClick()
+        rule.onNodeWithText("Version 0.2.31 is available").assertIsDisplayed()
+        rule.onNodeWithText("Update").performClick()
+        rule.onNodeWithText("Not now").performClick()
         assertEquals(listOf("Tak", "Nie"), pressed)
     }
 

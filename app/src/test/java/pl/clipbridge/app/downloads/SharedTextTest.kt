@@ -34,4 +34,11 @@ class SharedTextTest {
             assertNull(it, findLink(it))
         }
     }
+
+    @Test
+    fun typedLinkNeedsNoProtocol() {
+        assertEquals("https://x.com/a/status/1", findTypedLink(" x.com/a/status/1\n"))
+        assertEquals("https://youtu.be/b", findTypedLink("Zobacz https://youtu.be/b"))
+        listOf("", "film", "x.com", "nie ma/linku", "to jest x.com/a").forEach { assertNull(it, findTypedLink(it)) }
+    }
 }

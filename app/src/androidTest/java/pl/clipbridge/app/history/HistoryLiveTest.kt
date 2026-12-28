@@ -70,22 +70,35 @@ class HistoryLiveTest {
     @Test
     fun progressIsLiveUntilFilmLandsInHistory() {
         add()
-        waitFor("Pobieranie 45%")
+        waitFor("Downloading 45%")
         engine.progress(LINK, EngineProgress.Downloading(0.8f))
-        waitFor("Pobieranie 80%")
+        waitFor("Downloading 80%")
         engine.progress(LINK, EngineProgress.Processing(null))
-        waitFor("Konwersja do MP4")
+        waitFor("Converting to MP4")
         engine.finish(LINK)
-        waitFor("Historia pobranych")
-        waitFor("Pobieranie", 0)
+        waitFor("Downloaded")
+        waitFor("In progress", 0)
         rule.onNode(hasText("vm.tiktok.com/ZM1") and hasText("MP4 · ", substring = true)).assertExists()
+    }
+
+    @Test
+    fun fileDeletedOutsideTheAppIsNoticedOnOpenScreen() {
+        engine.finish(LINK)
+        add()
+        waitFor("Downloaded")
+        val file = runBlocking { checkNotNull(entries().single().localPath).toUri() }
+        app.contentResolver.delete(file, null, null)
+        waitFor("File removed from the device")
+        rule.onNodeWithText("Download again").performClick()
+        waitFor("File removed from the device", 0)
+        waitFor("Downloaded")
     }
 
     @Test
     fun cancelRemovesCardAndFiles() {
         add()
-        waitFor("Pobieranie 45%")
-        rule.onNodeWithText("Anuluj").performClick()
+        waitFor("Downloading 45%")
+        rule.onNodeWithText("Cancel").performClick()
         waitFor("vm.tiktok.com/ZM1", 0)
         runBlocking { eventually("zniknięcie wpisu") { true.takeIf { entries().isEmpty() } } }
         assertEquals(emptyList<String>(), engine.leftovers)
@@ -95,16 +108,16 @@ class HistoryLiveTest {
     fun failedTaskCanBeRetriedAndRemoved() {
         engine.fail(LINK, ErrorCode.UNAVAILABLE)
         add()
-        waitFor("Nie udało się")
-        waitFor("Film został usunięty lub jest niedostępny.")
+        waitFor("Failed")
+        waitFor("This video was removed or is unavailable.")
 
         engine.reset(LINK)
-        rule.onNodeWithText("Ponów").performClick()
-        waitFor("Pobieranie 45%")
+        rule.onNodeWithText("Retry").performClick()
+        waitFor("Downloading 45%")
         engine.fail(LINK, ErrorCode.GEO_BLOCKED)
-        waitFor("Film jest niedostępny w tym kraju.")
+        waitFor("This video is not available in your country.")
 
-        rule.onNodeWithText("Usuń").performClick()
+        rule.onNodeWithText("Remove").performClick()
         waitFor("vm.tiktok.com/ZM1", 0)
         runBlocking { eventually("zniknięcie wpisu") { true.takeIf { entries().isEmpty() } } }
     }

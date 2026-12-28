@@ -4,28 +4,32 @@ import android.Manifest
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
+import pl.clipbridge.app.guide.GuideScreen
 import pl.clipbridge.app.history.HistoryActions
 import pl.clipbridge.app.history.HistoryScreen
 import pl.clipbridge.app.history.HistoryViewModel
 import pl.clipbridge.app.preview.PreviewActivity
+import pl.clipbridge.app.settings.LocalizedActivity
 import pl.clipbridge.app.settings.SettingsActivity
 import pl.clipbridge.app.share.OpenDownload
 import pl.clipbridge.app.share.SignalShare
 import pl.clipbridge.app.share.signalInstalled
 import pl.clipbridge.app.updates.UpdateDialog
 
-class MainActivity : ComponentActivity() {
+class MainActivity : LocalizedActivity() {
     private val model: HistoryViewModel by viewModels {
         val app = application as ClipBridgeApp
         viewModelFactory { initializer { HistoryViewModel(app.downloads, app.queue, app.scope) } }
@@ -40,26 +44,39 @@ class MainActivity : ComponentActivity() {
             send = { SignalShare.send(this, it.localPath?.toUri()) },
             openLink = { OpenDownload.link(this, it) },
             openSettings = ::openSettings,
+            add = { model.add(it) },
+            delete = { film -> deleting.start { delete(listOf(film.id)) } },
+            clear = { files -> deleting.start { clear(files) } },
         )
     }
 
-    // Etap 7 zastąpi to ekranem pierwszego uruchomienia. Bez zgody pobieranie działa, ale po cichu.
+    private val deleting = DeleteFlow(this)
+
+    private val app get() = application as ClipBridgeApp
+
+    // Odmowa niczego nie blokuje: pobieranie działa, ale po cichu. Zgodę można dać później w Ustawieniach.
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Gdy zgoda już jest albo użytkownik odmówił na stałe, system nic nie pokazuje.
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        val app = application as ClipBridgeApp
         // Wersje do testów i pomiarów mają inny identyfikator, więc wydanie by ich nie zaktualizowało.
         if (savedInstanceState == null && BuildConfig.BUILD_TYPE == "release") {
             app.scope.launch { app.updates.checkOnLaunch() }
         }
+        // Użytkownik może usunąć film w galerii. Wersja do pomiarów ma wpisy bez plików.
+        if (BuildConfig.BUILD_TYPE != "perf") {
+            lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { app.removal.followGallery() } }
+        }
+        // Instrukcja jest dla nowych użytkowników, a nie dla tych, którzy tylko zaktualizowali aplikację.
+        if (wasUpdated() && !app.settings.state.value.welcomed) app.settings.change { it.copy(welcomed = true) }
         setContent {
             ClipBridgeTheme {
+                val settings by app.settings.state.collectAsStateWithLifecycle()
+                if (!settings.welcomed) {
+                    GuideScreen(firstRun = true, onDone = ::finishWelcome)
+                    return@ClipBridgeTheme
+                }
                 val history by model.history.collectAsStateWithLifecycle()
                 HistoryScreen(history, actions, signalInstalled())
 
@@ -78,6 +95,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun wasUpdated(): Boolean = packageManager.getPackageInfo(packageName, 0).run { lastUpdateTime > firstInstallTime }
+
+    private fun finishWelcome() {
+        app.settings.change { it.copy(welcomed = true) }
+        // Gdy zgoda już jest, system nic nie pokazuje.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun openSettings() = startActivity(Intent(this, SettingsActivity::class.java))

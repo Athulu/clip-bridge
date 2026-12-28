@@ -20,6 +20,9 @@ interface DownloadEngine {
 
     /** Wersja yt-dlp albo null, gdy nie da się jej odczytać. */
     suspend fun version(): String?
+
+    /** Kiedy ostatnio udało się sprawdzić, czy jest nowszy yt-dlp. Null, gdy jeszcze nigdy. */
+    suspend fun lastCheck(): Long?
 }
 
 /** Ułamek 0.0–1.0 albo null, gdy postęp jest nieokreślony. */

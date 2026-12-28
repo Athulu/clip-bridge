@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import pl.clipbridge.app.ClipBridgeApp
 import pl.clipbridge.app.R
 import pl.clipbridge.app.downloads.findLink
+import pl.clipbridge.app.settings.toast
 
 /** Przyjmuje link z menu Udostępnij i od razu znika. */
 class ShareActivity : Activity() {
@@ -18,7 +19,7 @@ class ShareActivity : Activity() {
         val link = text?.let(::findLink)
         // Zadanie dodaje aplikacja, bo ta aktywność kończy się, zanim baza odpowie.
         if (link != null) app.scope.launch { app.queue.add(link) }
-        Toast.makeText(app, if (link != null) R.string.share_added else R.string.share_no_link, Toast.LENGTH_SHORT).show()
+        toast(if (link != null) R.string.share_added else R.string.share_no_link, Toast.LENGTH_SHORT)
         finish()
     }
 }
