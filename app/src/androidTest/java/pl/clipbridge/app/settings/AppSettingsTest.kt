@@ -1,5 +1,7 @@
 package pl.clipbridge.app.settings
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -24,6 +26,7 @@ import pl.clipbridge.app.background.AutoDeleteWorker
 import pl.clipbridge.app.background.DownloadWorker
 import pl.clipbridge.app.eventually
 import pl.clipbridge.app.formatMoment
+import pl.clipbridge.app.guide.GuideActivity
 import pl.clipbridge.app.notificationPermission
 
 @RunWith(AndroidJUnit4::class)
@@ -45,8 +48,8 @@ class AppSettingsTest {
         val name = "test-ustawienia"
         context.deleteSharedPreferences(name)
         try {
-            assertEquals("Domyślnie po angielsku", SettingsState(Language.ENGLISH, AutoDelete.OFF, true, false), AppSettings(context, name).state.value)
-            val chosen = SettingsState(Language.POLISH, AutoDelete.WEEK, mobileData = false, welcomed = true)
+            assertEquals("Domyślnie po angielsku i w motywie telefonu", SettingsState(Language.ENGLISH, Theme.SYSTEM, AutoDelete.OFF, true, false), AppSettings(context, name).state.value)
+            val chosen = SettingsState(Language.POLISH, Theme.DARK, AutoDelete.WEEK, mobileData = false, welcomed = true)
             AppSettings(context, name).change { chosen }
             assertEquals(chosen, AppSettings(context, name).state.value)
         } finally {
@@ -70,6 +73,27 @@ class AppSettingsTest {
         app.settings.change { it.copy(language = Language.ENGLISH) }
         assertEquals("The video could not be downloaded", context.localized().getString(R.string.notification_failed))
         ActivityScenario.launch(MainActivity::class.java).use { waitFor("Share a video") }
+    }
+
+    @Test
+    fun themeChangesScreens() {
+        fun Context.night() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val phone = context.night()
+        ActivityScenario.launch(SettingsActivity::class.java).use { screen ->
+            listOf(
+                "Dark" to Configuration.UI_MODE_NIGHT_YES,
+                "Light" to Configuration.UI_MODE_NIGHT_NO,
+                "Same as the phone" to phone,
+            ).forEach { (choice, night) ->
+                waitFor("Appearance")
+                rule.onNode(isSelectable() and hasText(choice)).performScrollTo().performClick()
+                rule.waitForIdle()
+                screen.onActivity { assertEquals(choice, night, it.night()) }
+                // Ekran otwarty później też ma ten motyw.
+                ActivityScenario.launch(GuideActivity::class.java).use { guide -> guide.onActivity { assertEquals(choice, night, it.night()) } }
+            }
+        }
+        assertEquals("Reszta telefonu bez zmian", phone, context.night())
     }
 
     @Test

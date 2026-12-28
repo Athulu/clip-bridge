@@ -4,7 +4,7 @@ A private Android app. Share a link from X, Instagram, TikTok, YouTube Shorts or
 
 | History | Settings |
 |---|---|
-| <img src="docs/images/history.png" width="260" alt="History with one download in progress and three finished videos"> | <img src="docs/images/settings.png" width="260" alt="Settings with language, mobile data and automatic deletion"> |
+| <img src="docs/images/history.png" width="260" alt="History with one download in progress and three finished videos"> | <img src="docs/images/settings.png" width="260" alt="Settings with language, appearance, mobile data and automatic deletion"> |
 
 ## Install
 
@@ -31,7 +31,7 @@ In the app you can also:
 - **Paste a link:** tap the plus in the top left corner, paste the link and tap **Download**.
 - **Watch a video:** tap its picture. Tap the rest of the card to open the original post.
 - **Delete a video:** tap **Delete** or swipe the card. The trash icon at the top clears the whole history.
-- **Change settings:** the gear at the top has the language, mobile data, automatic deletion, updates and this guide.
+- **Change settings:** the gear at the top has the language, light or dark look, mobile data, automatic deletion, updates and this guide.
 
 Only public posts work. The app never signs in to any service.
 

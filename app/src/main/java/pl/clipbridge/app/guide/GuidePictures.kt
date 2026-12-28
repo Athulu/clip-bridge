@@ -67,10 +67,19 @@ internal fun PostPicture() = Phone {
         Arrangement.SpaceBetween,
         Alignment.CenterVertically,
     ) {
-        repeat(4) { Line(24.dp) }
+        POST_ICONS.forEach { Icon(painterResource(it), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.outline) }
         Tap(CircleShape) { Icon(painterResource(R.drawable.ic_share), null, Modifier.padding(10.dp).size(22.dp)) }
     }
 }
+
+/** Przyciski pod postem w X, w tej kolejności. Udostępnianie jest po nich, ostatnie. */
+private val POST_ICONS = listOf(
+    R.drawable.ic_post_reply,
+    R.drawable.ic_post_repost,
+    R.drawable.ic_post_like,
+    R.drawable.ic_post_grok,
+    R.drawable.ic_post_bookmark,
+)
 
 /** Menu udostępniania w samym X: rząd okrągłych przycisków na dole. */
 @Composable
@@ -85,7 +94,7 @@ internal fun ShareMenuPicture() = Phone {
         HorizontalDivider()
         TileRow {
             Tap(RoundedCornerShape(16.dp)) {
-                Tile(R.string.guide_picture_share_via) { RoundButton(R.drawable.ic_share_nodes) }
+                Tile(R.string.guide_picture_share_via) { RoundButton(R.drawable.ic_share) }
             }
             Tile(R.string.guide_picture_copy_link) { RoundButton(R.drawable.ic_link) }
             repeat(3) { Tile { Blank(CircleShape) } }

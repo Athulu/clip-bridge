@@ -76,6 +76,10 @@
     <string name="clear_text">Trwające pobrania zostaną. Filmów usuniętych z galerii nie da się odzyskać.</string>
     <string name="clear_with_files">Usuń historię i pliki</string>
     <string name="clear_history_only">Usuń tylko historię</string>
+    <string name="settings_theme">Wygląd</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
+    <string name="theme_system">Taki jak w telefonie</string>
     <string name="settings_downloads">Pobieranie</string>
     <string name="settings_mobile_data">Używaj sieci komórkowej</string>
     <string name="settings_mobile_data_details">Po wyłączeniu pobieranie czeka na Wi-Fi.</string>
@@ -110,7 +114,7 @@
     <string name="guide_start">Zaczynamy</string>
     <string name="guide_progress">Krok %1$d z %2$d</string>
     <string name="guide_share_title">Dotknij Udostępnij pod filmem</string>
-    <string name="guide_share_text">To przykład z X. Tak samo działa to w Instagramie, TikToku, YouTube i Facebooku.</string>
+    <string name="guide_share_text">W X to ostatnia ikona po prawej. Tak samo udostępnisz film z Instagrama, TikToka, YouTube i Facebooka.</string>
     <string name="guide_via_title">Dotknij Udostępnij z…</string>
     <string name="guide_via_text">To pierwszy przycisk w dolnym rzędzie. W innych aplikacjach może nazywać się Więcej albo Udostępnij w.</string>
     <string name="guide_app_title">Wskaż Clip Bridge</string>

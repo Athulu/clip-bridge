@@ -26,7 +26,11 @@ class SettingsActivity : LocalizedActivity() {
             back = ::finish,
             setLanguage = { language ->
                 app.settings.change { old -> old.copy(language = language) }
-                recreateIfLanguageChanged()
+                recreateIfLookChanged()
+            },
+            setTheme = { theme ->
+                app.settings.change { old -> old.copy(theme = theme) }
+                recreateIfLookChanged()
             },
             setMobileData = { allowed -> app.settings.change { it.copy(mobileData = allowed) } },
             expired = { choice -> choice.ageMs?.let { app.removal.expired(it).size } ?: 0 },

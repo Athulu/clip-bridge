@@ -52,6 +52,7 @@ class SettingsScreenTest {
                 SettingsActions(
                     back = { pressed += "Back" },
                     setLanguage = { settings = settings.copy(language = it) },
+                    setTheme = { settings = settings.copy(theme = it) },
                     setMobileData = { settings = settings.copy(mobileData = it) },
                     expired = { if (it == AutoDelete.DAY) 2 else 0 },
                     setAutoDelete = { settings = settings.copy(autoDelete = it) },
@@ -77,12 +78,15 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun choosesLanguageAndNetwork() {
+    fun choosesLanguageThemeAndNetwork() {
         show()
         fun option(text: String) = rule.onNode(isSelectable() and hasText(text)).performScrollTo()
         option("English").assertIsSelected()
         option("Polski").performClick().assertIsSelected()
         assertEquals(Language.POLISH, settings.language)
+        option("Same as the phone").assertIsSelected()
+        option("Dark").performClick().assertIsSelected()
+        assertEquals(Theme.DARK, settings.theme)
         rule.onNode(isToggleable() and hasText("Use mobile data")).performScrollTo().assertIsOn().performClick().assertIsOff()
         rule.onNodeWithText("Show the guide").performScrollTo().performClick()
         assertEquals(listOf("Instrukcja"), pressed)

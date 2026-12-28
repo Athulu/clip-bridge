@@ -1,6 +1,7 @@
 package pl.clipbridge.app.settings
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.annotation.StringRes
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,9 +17,17 @@ enum class AutoDelete(val ageMs: Long?, @get:StringRes val label: Int) {
     WEEK(TimeUnit.DAYS.toMillis(7), R.string.auto_delete_week),
 }
 
+/** Wygląd aplikacji. [night] trafia do konfiguracji ekranu, a zero zostawia motyw telefonu. */
+enum class Theme(val night: Int, @get:StringRes val label: Int) {
+    LIGHT(Configuration.UI_MODE_NIGHT_NO, R.string.theme_light),
+    DARK(Configuration.UI_MODE_NIGHT_YES, R.string.theme_dark),
+    SYSTEM(Configuration.UI_MODE_NIGHT_UNDEFINED, R.string.theme_system),
+}
+
 data class SettingsState(
     /** Domyślnie angielski, także na telefonie ustawionym na inny język. */
     val language: Language = Language.ENGLISH,
+    val theme: Theme = Theme.SYSTEM,
     val autoDelete: AutoDelete = AutoDelete.OFF,
     /** Czy pobierać też przez sieć komórkową. */
     val mobileData: Boolean = true,
@@ -38,6 +47,7 @@ class AppSettings(context: Context, name: String = "ustawienia") {
         val changed = edit(state.value)
         preferences.edit {
             putString(LANGUAGE, changed.language.tag)
+            putString(THEME, changed.theme.name)
             putString(AUTO_DELETE, changed.autoDelete.name)
             putBoolean(MOBILE_DATA, changed.mobileData)
             putBoolean(WELCOMED, changed.welcomed)
@@ -49,6 +59,7 @@ class AppSettings(context: Context, name: String = "ustawienia") {
         val default = SettingsState()
         return SettingsState(
             language = Language.entries.firstOrNull { it.tag == preferences.getString(LANGUAGE, null) } ?: default.language,
+            theme = Theme.entries.firstOrNull { it.name == preferences.getString(THEME, null) } ?: default.theme,
             autoDelete = AutoDelete.entries.firstOrNull { it.name == preferences.getString(AUTO_DELETE, null) } ?: default.autoDelete,
             mobileData = preferences.getBoolean(MOBILE_DATA, default.mobileData),
             welcomed = preferences.getBoolean(WELCOMED, default.welcomed),
@@ -57,6 +68,7 @@ class AppSettings(context: Context, name: String = "ustawienia") {
 
     private companion object {
         const val LANGUAGE = "language"
+        const val THEME = "theme"
         const val AUTO_DELETE = "autoDelete"
         const val MOBILE_DATA = "mobileData"
         const val WELCOMED = "welcomed"

@@ -262,6 +262,7 @@ How it works:
 Requested by the user on 2026-12-28:
 
 - Language choice in Settings, English by default.
+- Appearance in Settings: light, dark or same as the phone (default). `LocalizedActivity` puts it into the screen configuration, like the language.
 - The guide: four screens with X as the example. Its pictures are drawn in Compose, not screenshots, so they follow the language and dark mode and contain nobody's posts.
 - Opening the app clears result notifications and with them the count on the icon. Progress notifications do not add to the count.
 - The plus in the top left corner of History downloads a pasted link. It accepts a link without `https://` too (`findTypedLink`).
