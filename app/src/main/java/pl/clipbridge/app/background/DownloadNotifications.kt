@@ -100,7 +100,7 @@ class DownloadNotifications(private val context: Context) {
 
     private fun completed(download: Download): Notification {
         val size = Formatter.formatShortFileSize(context, download.fileSizeBytes ?: 0)
-        val label = if (SignalShare.isInstalled(context)) R.string.action_send_to_signal else R.string.action_share
+        val label = SignalShare.label(SignalShare.isInstalled(context))
         return builder(RESULT_CHANNEL)
             .setContentTitle(context.getString(R.string.notification_done))
             .setContentText(context.getString(R.string.notification_details, context.getString(download.platform.label), size))

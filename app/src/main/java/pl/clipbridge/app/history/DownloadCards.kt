@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -40,10 +39,12 @@ import pl.clipbridge.app.downloads.DownloadStatus
 import pl.clipbridge.app.downloads.Platform
 import pl.clipbridge.app.icon
 import pl.clipbridge.app.label
+import pl.clipbridge.app.share.SignalShare
 import pl.clipbridge.app.shortLink
 import pl.clipbridge.app.statusText
 
-private val THUMBNAIL = DpSize(72.dp, 96.dp)
+/** Wysokość z marginesami jest równa wysokości tekstów z przyciskiem, więc obrazek wypełnia kartę od góry do dołu. */
+private val THUMBNAIL = DpSize(80.dp, 120.dp)
 
 /** Wspólna szerokość elementów listy. Na szerokim ekranie karty się nie rozciągają. */
 fun Modifier.cardWidth(): Modifier = widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)
@@ -100,37 +101,36 @@ private fun Progress(fraction: Float?) {
 private fun Modifier.openLink(download: Download, actions: HistoryActions): Modifier =
     clickable(onClickLabel = stringResource(R.string.action_open_link)) { actions.openLink(download) }
 
-/** Film zapisany w galerii. Obrazek odtwarza film, a reszta karty otwiera oryginalny post. */
+/** Film zapisany w galerii. Obrazek otwiera podgląd, przycisk wysyła film, a reszta karty otwiera oryginalny post. */
 @Composable
-fun FinishedCard(download: Download, actions: HistoryActions, modifier: Modifier = Modifier) {
+fun FinishedCard(download: Download, actions: HistoryActions, signalInstalled: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Card(modifier.cardWidth().padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.Top) {
             PlayableThumbnail(download, actions)
-            Column(
-                Modifier
-                    .weight(1f)
-                    .openLink(download, actions)
-                    .heightIn(min = THUMBNAIL.height + 24.dp)
-                    .padding(top = 12.dp, end = 12.dp, bottom = 12.dp),
-                Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-            ) {
-                Source(download.platform)
-                Link(download.sourceUrl)
-                Detail(
-                    listOfNotNull(
-                        download.mediaType?.let { stringResource(it.label) },
-                        download.fileSizeBytes?.let { Formatter.formatShortFileSize(context, it) },
-                        download.durationSec?.let { DateUtils.formatElapsedTime(it.toLong()) },
-                    ).joinToString(" · "),
-                )
-                Detail(
-                    DateUtils.formatDateTime(
-                        context,
-                        download.completedAt ?: download.createdAt,
-                        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
-                    ),
-                )
+            Column(Modifier.weight(1f).openLink(download, actions)) {
+                // Ikona ma 2 dp zapasu w swoim wierszu. Dzięki temu zaczyna się równo z obrazkiem.
+                Column(Modifier.padding(top = 10.dp, end = 12.dp), Arrangement.spacedBy(4.dp)) {
+                    Source(download.platform)
+                    Link(download.sourceUrl)
+                    Detail(
+                        listOfNotNull(
+                            download.mediaType?.let { stringResource(it.label) },
+                            download.fileSizeBytes?.let { Formatter.formatShortFileSize(context, it) },
+                            download.durationSec?.let { DateUtils.formatElapsedTime(it.toLong()) },
+                        ).joinToString(" · "),
+                    )
+                    Detail(
+                        DateUtils.formatDateTime(
+                            context,
+                            download.completedAt ?: download.createdAt,
+                            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+                        ),
+                    )
+                }
+                TextButton(onClick = { actions.send(download) }, Modifier.align(Alignment.End).padding(end = 4.dp, bottom = 4.dp)) {
+                    Text(stringResource(SignalShare.label(signalInstalled)))
+                }
             }
         }
     }

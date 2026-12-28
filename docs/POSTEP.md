@@ -9,7 +9,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 2. Baza i logika zadań | ukończony 2026-12-23 |
 | 3. Od Udostępnij do galerii | ukończony 2026-12-23 |
 | 4. Ekran Historii | ukończony 2026-12-28 |
-| 5. Podgląd i wysyłka z aplikacji | nie zaczęty |
+| 5. Podgląd i wysyłka z aplikacji | ukończony 2026-12-28 |
 | 6. Usuwanie i zgodność z galerią | nie zaczęty |
 | 7. Ustawienia i wersja 1.0 | nie zaczęty |
 
@@ -199,7 +199,6 @@ Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.21, 2026-12-28), aktual
 
 Zostaje na później:
 
-- Własny odtwarzacz i Wyślij na Signal na karcie (etap 5). Do tego czasu obrazek otwiera film w odtwarzaczu telefonu (`OpenDownload.play`).
 - Usuwanie ukończonych wpisów, karta „Plik usunięty z urządzenia” i Wyczyść wszystko (etap 6). Przycisk Ustawienia (etap 7).
 
 ### GIF-y z X (poprawka po etapie 4)
@@ -208,3 +207,35 @@ Zostaje na później:
 - Gdy Android nie widzi wideo w pobranym pliku, silnik najpierw go przepakowuje bez utraty jakości, a gdy to nie wystarczy, konwertuje (`Conversion.repairs`). `NO_VIDEO` pojawia się dopiero, gdy zawiodą oba sposoby.
 - Emulator czyta te pliki bez naprawy, więc test udaje odmowę, a prawdziwe GIF-y sprawdzamy na telefonie.
 - Sprawdzone na telefonie (APK 0.1.26, 2026-12-28): `MMaxFan/status/2132743201945788846` (400x278, 4 s) i `mathsboi42/status/2132882104266469670` (480x390, 2 s) pobierają się po samym przepakowaniu, mają miniatury i oznaczenie GIF, a galeria zna ich wymiary i czas. GIF otwarty z karty odtwarza się. TikTok pobiera się jak dotąd, bez naprawy.
+
+## Stage 5
+
+Done: in-app film preview (package `preview`, Media3 ExoPlayer) instead of the phone's own player, Send to Signal on the card and in the preview, Open original link in the preview.
+
+How it works:
+
+- The picture on a card opens `PreviewActivity` with the entry id. The rest of the card still opens the post.
+- The film starts playing at once. GIFs and clips up to 60 seconds loop (`Download.loops`), longer films play once.
+- The player exists only while the screen is visible. After coming back or rotating the phone it resumes at the same place, and a paused film stays paused.
+- Sending from the notification, the card and the preview is one function, `SignalShare.send`. Without Signal the button is called Share and opens the system menu.
+
+Decisions:
+
+- From the card and the preview, Signal opens without `FLAG_ACTIVITY_NEW_TASK`, so that Back returns to Clip Bridge. The notification still uses the flag.
+- A GIF does not take audio focus, so it does not stop music from another app. A film does.
+- The screen stays on while a film plays, but a looping clip keeps it on only for the first pass.
+- In landscape the buttons are next to the film.
+- When the file is no longer in the gallery, the preview says so. The "file removed" card belongs to stage 6.
+- `ShareActivity` has `documentLaunchMode="always"`. A test on Android 10 once lost a third link shared right after the second. Most likely the system took it for a return to the window that was still open, because the intents differed only in extras.
+- On the emulator, looping depends on the duration in the database, so the long film test uses a short file.
+
+Left for later: Delete in the preview and on the card (stage 6).
+
+Checked on the phone (Galaxy S25, Android 17, APK 0.2.34, 2026-12-28), updated from 0.2.33 without losing History:
+
+- Video (TikTok, 6 s, and X, 13 s) and a GIF from X play in the preview and loop. The app's sound player is active; nobody listened to it.
+- Send to Signal from the preview and from the card, for a video and a GIF, opens Signal's recipient screen. One Back returns to the preview or to History.
+- Links open the X app, and the browser for TikTok. Back from X goes to the home screen, because X starts its own task.
+- Found and fixed: portrait and landscape remembered the place in the film separately, so rotating started it again. The test only recreated the screen without rotating it; now it rotates.
+
+Checked again with APK 0.2.36, after two fixes: the film continues when the phone is rotated, in both directions. On History cards the thumbnail starts level with the platform icon and has equal margins above and below (user request, 2026-12-28).

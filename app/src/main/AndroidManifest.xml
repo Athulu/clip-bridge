@@ -36,6 +36,10 @@
         </activity>
 
         <activity
+            android:name=".preview.PreviewActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".settings.SettingsActivity"
             android:exported="false"
             android:label="@string/settings"
@@ -52,9 +56,13 @@
                 android:resource="@xml/update_paths" />
         </provider>
 
-        <!-- Cel w menu Udostępnij. Nie ma okna, więc użytkownik zostaje w swojej aplikacji. -->
+        <!--
+            Cel w menu Udostępnij. Nie ma okna, więc użytkownik zostaje w swojej aplikacji.
+            Bez documentLaunchMode dwa udostępnienia tuż po sobie to dla systemu jedno zadanie i drugi link przepada.
+        -->
         <activity
             android:name=".share.ShareActivity"
+            android:documentLaunchMode="always"
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"
