@@ -60,6 +60,15 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
+      - name: Pliki wydania
+        run: scripts/release-files.py app/build/outputs/apk/release "$RUNNER_TEMP/wydanie"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wydanie-${{ github.run_number }}
+          path: ${{ runner.temp }}/wydanie
+          if-no-files-found: error
+
       # Osobna aplikacja z 500 wpisami, do mierzenia płynności listy na telefonie.
       - uses: actions/upload-artifact@v7
         with:
@@ -111,3 +120,22 @@ jobs:
           name: raporty-emulator-${{ matrix.api }}
           path: app/build/reports
           if-no-files-found: ignore
+
+  release:
+    name: Wydanie na GitHubie
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, emulator]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: wydanie-${{ github.run_number }}
+          path: wydanie
+      - name: Publikacja, gdy podniesiono numer wersji
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/publish-release.sh wydanie

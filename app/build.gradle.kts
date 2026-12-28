@@ -21,7 +21,8 @@ android {
         targetSdk = 37
         // Numer rośnie z każdym przebiegiem CI, więc nowszy APK zawsze aktualizuje starszy.
         versionCode = providers.environmentVariable("CLIPBRIDGE_VERSION_CODE").orNull?.toInt() ?: 1
-        versionName = "0.1.$versionCode"
+        // Podniesienie „0.2” publikuje wydanie na GitHubie. Wymaga opisu w docs/wydania.
+        versionName = "0.2.$versionCode"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

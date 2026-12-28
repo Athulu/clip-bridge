@@ -52,4 +52,22 @@
     <string name="action_remove">Usuń</string>
     <string name="action_send_to_signal">Wyślij na Signal</string>
     <string name="action_share">Udostępnij</string>
+    <string name="action_back">Wróć</string>
+    <string name="action_update">Aktualizuj</string>
+    <string name="action_not_now">Nie teraz</string>
+    <string name="action_check_updates">Sprawdź aktualizacje</string>
+    <string name="settings">Ustawienia</string>
+    <string name="settings_updates">Aktualizacje</string>
+    <string name="settings_automatic">Sprawdzaj automatycznie</string>
+    <string name="settings_automatic_details">Po otwarciu aplikacja zapyta, czy pobrać aktualizację.</string>
+    <string name="settings_about">Informacje o aplikacji</string>
+    <string name="about_version">Wersja: %1$s</string>
+    <string name="about_author" translatable="false">Author: Nikodem Wójciak &amp; Claude</string>
+    <string name="update_available">Dostępna wersja %1$s</string>
+    <string name="update_size">Do pobrania: %1$s</string>
+    <string name="update_checking">Sprawdzanie…</string>
+    <string name="update_none">Masz najnowszą wersję.</string>
+    <string name="update_check_failed">Nie udało się sprawdzić aktualizacji. Sprawdź internet i spróbuj ponownie.</string>
+    <string name="update_download_failed">Nie udało się pobrać aktualizacji. Spróbuj ponownie.</string>
+    <string name="update_no_installer">Telefon nie pozwala zainstalować aktualizacji.</string>
 </resources>
