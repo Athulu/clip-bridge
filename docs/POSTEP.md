@@ -9,7 +9,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 2. Baza i logika zadań | ukończony 2026-12-23 |
 | 3. Od Udostępnij do galerii | ukończony 2026-12-23 |
 | 4. Ekran Historii | ukończony 2026-12-28 |
-| 5. Podgląd i wysyłka z aplikacji | w trakcie |
+| 5. Podgląd i wysyłka z aplikacji | ukończony 2026-12-28 |
 | 6. Usuwanie i zgodność z galerią | nie zaczęty |
 | 7. Ustawienia i wersja 1.0 | nie zaczęty |
 
@@ -237,3 +237,5 @@ Checked on the phone (Galaxy S25, Android 17, APK 0.2.34, 2026-12-28), updated f
 - Send to Signal from the preview and from the card, for a video and a GIF, opens Signal's recipient screen. One Back returns to the preview or to History.
 - Links open the X app, and the browser for TikTok. Back from X goes to the home screen, because X starts its own task.
 - Found and fixed: portrait and landscape remembered the place in the film separately, so rotating started it again. The test only recreated the screen without rotating it; now it rotates.
+
+Checked again with APK 0.2.36, after two fixes: the film continues when the phone is rotated, in both directions. On History cards the thumbnail starts level with the platform icon and has equal margins above and below (user request, 2026-12-28).
