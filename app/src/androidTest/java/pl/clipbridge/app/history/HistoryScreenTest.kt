@@ -156,10 +156,11 @@ class HistoryScreenTest {
         rule.onNodeWithContentDescription("Odtwórz film").performClick()
         assertEquals(listOf("Film film-1"), pressed)
         rule.onNodeWithText("example.com/video/1").performClick()
-        // Liczy się cała prawa część, także pod tekstem i przy samej krawędzi.
-        rule.onNodeWithText("example.com/video/1").performTouchInput { click(bottomRight - Offset(5f, 5f)) }
+        // Liczy się cała prawa część, także przy samej krawędzi i obok przycisku.
+        rule.onNodeWithText("example.com/video/1").performTouchInput { click(topRight + Offset(-5f, 5f)) }
+        rule.onNodeWithText("example.com/video/1").performTouchInput { click(bottomLeft + Offset(5f, -5f)) }
         rule.onNodeWithText("tiktok.com/@a/video/7").performClick()
-        assertEquals(listOf("Film film-1", "Post film-1", "Post film-1", "Post zadanie"), pressed)
+        assertEquals(listOf("Film film-1", "Post film-1", "Post film-1", "Post film-1", "Post zadanie"), pressed)
     }
 
     @Test

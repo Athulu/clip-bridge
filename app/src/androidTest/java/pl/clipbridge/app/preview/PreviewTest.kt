@@ -33,7 +33,6 @@ import pl.clipbridge.app.downloads.Download
 import pl.clipbridge.app.downloads.DownloadStatus
 import pl.clipbridge.app.downloads.Platform
 import pl.clipbridge.app.engine.MediaType
-import pl.clipbridge.app.eventually
 import pl.clipbridge.app.notificationPermission
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
@@ -106,10 +105,8 @@ class PreviewTest {
 
     private fun <T> ActivityScenario<PreviewActivity>.player(read: (Player) -> T): T? = view { it.player?.let(read) }
 
-    private fun waitUntil(what: String, condition: () -> Boolean) = runBlocking {
-        eventually(what) { true.takeIf { condition() } }
-        Unit
-    }
+    // W testach Compose rysuje kolejne klatki tylko podczas czekania przez regułę.
+    private fun waitUntil(what: String, condition: () -> Boolean) = rule.waitUntil(what, 30_000, condition)
 
     private fun ActivityScenario<PreviewActivity>.assertLoops() {
         val repeats = AtomicInteger()
