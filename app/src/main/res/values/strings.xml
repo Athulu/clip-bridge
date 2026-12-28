@@ -1,21 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">Clip Bridge</string>
-    <string name="trial_link">Link do filmu</string>
-    <string name="trial_download">Pobierz</string>
-    <string name="trial_cancel">Anuluj</string>
-    <string name="trial_downloading">Pobieranie</string>
-    <string name="trial_downloading_percent">Pobieranie %1$d%%</string>
-    <string name="trial_processing">Konwersja do MP4</string>
-    <string name="trial_processing_percent">Konwersja do MP4 %1$d%%</string>
-    <string name="trial_failed">Nie udało się: %1$s</string>
-    <string name="trial_done">Gotowe: %1$s</string>
-    <string name="trial_thumbnail">Miniatura filmu</string>
-    <string name="trial_engine">Silnik yt-dlp: %1$s</string>
-    <string name="trial_engine_unknown">sprawdzanie</string>
-    <string name="trial_update">Aktualizuj silnik</string>
-    <string name="trial_updated">Zainstalowano nową wersję.</string>
-    <string name="trial_up_to_date">Silnik jest aktualny.</string>
-    <string name="trial_update_failed">Aktualizacja nie powiodła się.</string>
     <string name="error_invalid_url">To nie jest poprawny link.</string>
     <string name="error_unsupported_url">Ta strona nie jest obsługiwana.</string>
     <string name="error_login_required">Film wymaga zalogowania. Aplikacja pobiera tylko publiczne materiały.</string>
@@ -42,6 +26,13 @@
     <string name="status_downloading_percent">Pobieranie %1$d%%</string>
     <string name="status_processing">Konwersja do MP4</string>
     <string name="status_saving">Zapisywanie</string>
+    <string name="status_failed">Nie udało się</string>
+    <string name="media_mp4" translatable="false">MP4</string>
+    <string name="media_gif" translatable="false">GIF</string>
+    <string name="history_current">Pobieranie</string>
+    <string name="history_finished">Historia pobranych</string>
+    <string name="history_all">Wszystkie</string>
+    <string name="history_empty">Udostępnij film z X, Instagrama, TikToka, YouTube lub Facebooka i wybierz Clip Bridge, a pojawi się tutaj i w galerii.</string>
     <string name="share_added">Dodano do pobrania</string>
     <string name="share_no_link">W udostępnionym tekście nie ma linku.</string>
     <string name="send_file_missing">Tego filmu nie ma już w galerii.</string>
@@ -54,7 +45,7 @@
     <string name="notification_details">%1$s, %2$s</string>
     <string name="action_cancel">Anuluj</string>
     <string name="action_retry">Ponów</string>
+    <string name="action_remove">Usuń</string>
     <string name="action_send_to_signal">Wyślij na Signal</string>
     <string name="action_share">Udostępnij</string>
-    <string name="version">Wersja %1$s</string>
 </resources>

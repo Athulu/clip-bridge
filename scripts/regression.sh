@@ -26,7 +26,7 @@ if [[ "$mode" != "bez-emulatora" ]]; then
 fi
 
 if [[ "$mode" != "emulator" ]]; then
-  ./gradlew assembleDebug assembleRelease lintDebug lintRelease testDebugUnitTest
+  ./gradlew assembleDebug assembleRelease assemblePerf lintDebug lintRelease testDebugUnitTest
 fi
 
 if [[ "$mode" != "bez-emulatora" ]]; then

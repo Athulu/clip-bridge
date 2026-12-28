@@ -159,7 +159,8 @@ class ShareToGalleryTest {
         val saved = resolver.openInputStream(file)!!.use { it.readBytes() }
         assertEquals("Zmienia się tylko data", original.size, saved.size)
         assertEquals("miniatura", File(checkNotNull(done.thumbnailPath)).readText())
-        assertEquals("Pliki robocze znikają", emptyList<String>(), engine.leftovers)
+        // Folder roboczy znika tuż po ukończeniu zadania, więc baza bywa szybsza.
+        eventually("zniknięcie plików roboczych") { true.takeIf { engine.leftovers.isEmpty() } }
 
         val result = notification(done.id, DownloadNotifications.RESULT_ID)
         assertEquals("Film jest w galerii", result.title)

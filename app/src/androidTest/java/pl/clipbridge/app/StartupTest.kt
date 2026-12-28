@@ -2,6 +2,7 @@ package pl.clipbridge.app
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -17,9 +18,10 @@ class StartupTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun startsAndShowsNameAndVersion() {
+    fun startsWithNameAndHistory() {
         rule.onNodeWithText("Clip Bridge").assertIsDisplayed()
-        rule.onNodeWithText("Wersja ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
+        // Baza odpowiada chwilę po starcie. Inne testy sprzątają po sobie, więc Historia jest pusta.
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Udostępnij film", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

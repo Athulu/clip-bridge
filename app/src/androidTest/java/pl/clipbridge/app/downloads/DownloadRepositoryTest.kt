@@ -193,6 +193,18 @@ class DownloadRepositoryTest {
     }
 
     @Test
+    fun removesOnlyFailedEntries() = runBlocking {
+        val dao = database.downloads()
+        DownloadStatus.entries.forEach { dao.insert(entry(it.name, it)) }
+        repository.recover()
+        val removed = DownloadStatus.entries.filter { repository.removeFailed(it.name) }
+        assertEquals(listOf(DownloadStatus.FAILED), removed)
+        assertNull(get("FAILED"))
+        // Anulowany wpis zniknął wcześniej, w recover().
+        assertEquals(DownloadStatus.entries.size - 2, repository.observeAll().first().size)
+    }
+
+    @Test
     fun tasksSurviveClosingTheApp() = runBlocking {
         val entries = DownloadStatus.entries.map { entry(it.name, it) }
         entries.forEach { database.downloads().insert(it) }
