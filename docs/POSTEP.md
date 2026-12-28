@@ -212,6 +212,7 @@ Decyzje:
 - Ekran nie gaśnie w trakcie filmu, ale zapętlony klip podtrzymuje go tylko za pierwszym razem.
 - W poziomie przyciski stoją obok filmu.
 - Gdy pliku nie ma już w galerii, podgląd mówi to zamiast filmu. Karta „Plik usunięty z urządzenia” należy do etapu 6.
+- `ShareActivity` ma `documentLaunchMode="always"`. Test na Androidzie 10 raz zgubił trzeci link udostępniony tuż po drugim. Najpewniej system uznał go za powrót do otwartego jeszcze okna, bo intencje różniły się tylko treścią.
 - Na emulatorze o zapętlaniu decyduje czas z bazy, więc test długiego filmu używa krótkiego pliku.
 
 Zostaje na później: Usuń w podglądzie i na karcie (etap 6).

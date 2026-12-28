@@ -36,9 +36,13 @@
             android:name=".preview.PreviewActivity"
             android:exported="false" />
 
-        <!-- Cel w menu Udostępnij. Nie ma okna, więc użytkownik zostaje w swojej aplikacji. -->
+        <!--
+            Cel w menu Udostępnij. Nie ma okna, więc użytkownik zostaje w swojej aplikacji.
+            Bez documentLaunchMode dwa udostępnienia tuż po sobie to dla systemu jedno zadanie i drugi link przepada.
+        -->
         <activity
             android:name=".share.ShareActivity"
+            android:documentLaunchMode="always"
             android:excludeFromRecents="true"
             android:exported="true"
             android:noHistory="true"
