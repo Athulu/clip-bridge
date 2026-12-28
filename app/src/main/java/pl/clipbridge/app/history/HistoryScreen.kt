@@ -22,6 +22,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,17 +37,26 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pl.clipbridge.app.R
+import pl.clipbridge.app.downloads.Download
 import pl.clipbridge.app.downloads.Platform
 import pl.clipbridge.app.label
+
+/** To, co użytkownik może zrobić na kartach. */
+@Immutable
+class HistoryActions(
+    val cancel: (Download) -> Unit,
+    val retry: (Download) -> Unit,
+    val removeFailed: (Download) -> Unit,
+    val play: (Download) -> Unit,
+    val openLink: (Download) -> Unit,
+)
 
 /** Główny ekran aplikacji. Zanim baza odpowie, [history] jest null i lista się nie pokazuje. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryScreen(
     history: History?,
-    onCancel: (String) -> Unit,
-    onRetry: (String) -> Unit,
-    onRemove: (String) -> Unit,
+    actions: HistoryActions,
 ) {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -63,7 +73,7 @@ fun HistoryScreen(
             history == null -> Unit
             history.current.isEmpty() && history.finished.isEmpty() -> Empty(Modifier.padding(padding))
             // Wcięcia są w środku listy, żeby karty przewijały się pod paskiem nawigacji.
-            else -> Downloads(history, onCancel, onRetry, onRemove, Modifier.fillMaxSize(), padding)
+            else -> Downloads(history, actions, Modifier.fillMaxSize(), padding)
         }
     }
 }
@@ -83,9 +93,7 @@ private fun Empty(modifier: Modifier) {
 @Composable
 private fun Downloads(
     history: History,
-    onCancel: (String) -> Unit,
-    onRetry: (String) -> Unit,
-    onRemove: (String) -> Unit,
+    actions: HistoryActions,
     modifier: Modifier,
     padding: PaddingValues,
 ) {
@@ -100,7 +108,7 @@ private fun Downloads(
         if (history.current.isNotEmpty()) {
             item(key = "current", contentType = "header") { Header(stringResource(R.string.history_current), Modifier.animateItem()) }
             items(history.current, key = { it.id }, contentType = { "current" }) {
-                CurrentCard(it, onCancel, onRetry, onRemove, Modifier.animateItem())
+                CurrentCard(it, actions, Modifier.animateItem())
             }
         }
         if (history.finished.isNotEmpty()) {
@@ -108,7 +116,7 @@ private fun Downloads(
             if (history.platforms.size > 1) {
                 item(key = "filter") { Filter(history.platforms, filter, { chosen = it }, Modifier.animateItem()) }
             }
-            items(finished, key = { it.id }, contentType = { "finished" }) { FinishedCard(it, Modifier.animateItem()) }
+            items(finished, key = { it.id }, contentType = { "finished" }) { FinishedCard(it, actions, Modifier.animateItem()) }
         }
         item(key = "bottom") { Spacer(Modifier.height(12.dp)) }
     }

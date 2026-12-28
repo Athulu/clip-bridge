@@ -172,6 +172,7 @@ Decyzje:
 - Ikony serwisów pochodzą z Simple Icons (CC0).
 - Numer wersji i ręczna aktualizacja silnika zniknęły razem z ekranem prób. Wrócą w Ustawieniach (etap 7). Automatyczna aktualizacja działa dalej.
 - `MainActivity` ma `singleTop`, żeby dotknięcie powiadomienia nie otwierało drugiej Historii.
+- Życzenie użytkownika z 2026-12-28: na ukończonej karcie obrazek otwiera film, a cała prawa część oryginalny post. Post otwiera się w aplikacji serwisu, a bez niej w domyślnej przeglądarce (`OpenDownload.link`). Na kartach w sekcji Pobieranie post otwiera część z nazwą serwisu i linkiem.
 - Typ `perf` to wydanie bez silnika, z osobnym identyfikatorem. `SeedActivity` tworzy w nim 500 wpisów z miniaturami. CI wystawia go jako `clip-bridge-perf-<numer>`. Służy do mierzenia płynności: `adb shell dumpsys gfxinfo pl.clipbridge.app.perf`.
 
 Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.21, 2026-12-28), aktualizacja z 0.1.15 zachowała Historię:
@@ -184,5 +185,5 @@ Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.21, 2026-12-28), aktual
 
 Zostaje na później:
 
-- Dotknięcie ukończonej karty nic nie robi, a na karcie nie ma Wyślij na Signal (etap 5).
+- Własny odtwarzacz i Wyślij na Signal na karcie (etap 5). Do tego czasu obrazek otwiera film w odtwarzaczu telefonu (`OpenDownload.play`).
 - Usuwanie ukończonych wpisów, karta „Plik usunięty z urządzenia” i Wyczyść wszystko (etap 6). Przycisk Ustawienia (etap 7).
