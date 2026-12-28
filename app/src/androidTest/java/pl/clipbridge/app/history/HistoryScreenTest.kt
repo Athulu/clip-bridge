@@ -164,6 +164,16 @@ class HistoryScreenTest {
         assertEquals(listOf("Film film-1", "Post film-1", "Post film-1", "Post film-1", "Post zadanie"), pressed)
     }
 
+    /** Obrazek był wyśrodkowany w karcie, więc ikona serwisu zaczynała się wyżej niż on. */
+    @Test
+    fun pictureStartsLevelWithPlatform() {
+        show(finished(1))
+        // Obrazek ma 12 dp marginesu, który też można dotknąć.
+        val picture = rule.onNodeWithContentDescription("Odtwórz film").getBoundsInRoot().top.value + 12
+        val platform = rule.onNodeWithText("TikTok", useUnmergedTree = true).getBoundsInRoot().top.value
+        assertEquals(picture, platform, 3f)
+    }
+
     @Test
     fun finishedCardSendsItsFilm() {
         show(finished(1), current(DownloadStatus.DOWNLOADING))

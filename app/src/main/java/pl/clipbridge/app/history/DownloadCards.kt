@@ -43,7 +43,8 @@ import pl.clipbridge.app.share.SignalShare
 import pl.clipbridge.app.shortLink
 import pl.clipbridge.app.statusText
 
-private val THUMBNAIL = DpSize(72.dp, 96.dp)
+/** Wysokość z marginesami jest równa wysokości tekstów z przyciskiem, więc obrazek wypełnia kartę od góry do dołu. */
+private val THUMBNAIL = DpSize(80.dp, 120.dp)
 
 /** Wspólna szerokość elementów listy. Na szerokim ekranie karty się nie rozciągają. */
 fun Modifier.cardWidth(): Modifier = widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 16.dp)
@@ -105,10 +106,11 @@ private fun Modifier.openLink(download: Download, actions: HistoryActions): Modi
 fun FinishedCard(download: Download, actions: HistoryActions, signalInstalled: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Card(modifier.cardWidth().padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.Top) {
             PlayableThumbnail(download, actions)
             Column(Modifier.weight(1f).openLink(download, actions)) {
-                Column(Modifier.padding(top = 12.dp, end = 12.dp), Arrangement.spacedBy(4.dp)) {
+                // Ikona ma 2 dp zapasu w swoim wierszu. Dzięki temu zaczyna się równo z obrazkiem.
+                Column(Modifier.padding(top = 10.dp, end = 12.dp), Arrangement.spacedBy(4.dp)) {
                     Source(download.platform)
                     Link(download.sourceUrl)
                     Detail(
