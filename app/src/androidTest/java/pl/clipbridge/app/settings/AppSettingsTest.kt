@@ -40,8 +40,10 @@ class AppSettingsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val app = context.applicationContext as ClipBridgeApp
 
-    private fun waitFor(text: String) =
-        rule.waitUntil(text, 30_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    // Przy tworzeniu ekranu od nowa i powrocie do niego przez chwilę nie ma na wierzchu żadnego.
+    private fun waitFor(text: String) = rule.waitUntil(text, 30_000) {
+        rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+    }
 
     @Test
     fun choicesSurviveClosingTheApp() {
@@ -87,8 +89,11 @@ class AppSettingsTest {
             ).forEach { (choice, night) ->
                 waitFor("Appearance")
                 rule.onNode(isSelectable() and hasText(choice)).performScrollTo().performClick()
-                rule.waitForIdle()
-                screen.onActivity { assertEquals(choice, night, it.night()) }
+                rule.waitUntil(choice, 30_000) {
+                    var shown = -1
+                    screen.onActivity { shown = it.night() }
+                    shown == night
+                }
                 // Ekran otwarty później też ma ten motyw.
                 ActivityScenario.launch(GuideActivity::class.java).use { guide -> guide.onActivity { assertEquals(choice, night, it.night()) } }
             }
