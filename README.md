@@ -4,7 +4,7 @@ A private Android app. Share a link from X, Instagram, TikTok, YouTube Shorts or
 
 | History | Settings |
 |---|---|
-| <img src="docs/images/history.png" width="260" alt="History with one download in progress and three finished videos"> | <img src="docs/images/settings.png" width="260" alt="Settings with language, mobile data and automatic deletion"> |
+| <img src="docs/images/history.png" width="260" alt="History with one download in progress and three finished videos"> | <img src="docs/images/settings.png" width="260" alt="Settings with language, appearance, mobile data and automatic deletion"> |
 
 ## Install
 
@@ -20,9 +20,9 @@ Google Play Protect may warn about the app or offer to scan it, because it does 
 
 The example shows X. Instagram, TikTok, YouTube and Facebook work the same way.
 
-| 1. Tap **Share** under a video | 2. Choose **Share via** | 3. Pick **Clip Bridge** | 4. Watch the notifications |
+| 1. Tap **Share** under a video | 2. Tap **Share via…** in the bottom row | 3. Pick **Clip Bridge** | 4. Watch the notifications |
 |---|---|---|---|
-| <img src="docs/images/guide-1-share.png" width="190" alt="The Share button under a post in X"> | <img src="docs/images/guide-2-share-via.png" width="190" alt="Share via at the bottom of the share menu"> | <img src="docs/images/guide-3-pick-app.png" width="190" alt="Clip Bridge in the list of apps"> | <img src="docs/images/guide-4-notifications.png" width="190" alt="Notifications: downloading, then a finished video with Send to Signal"> |
+| <img src="docs/images/guide-1-share.png" width="190" alt="The Share button under a post in X"> | <img src="docs/images/guide-2-share-via.png" width="190" alt="Share via, the first round button at the bottom of the share menu in X"> | <img src="docs/images/guide-3-pick-app.png" width="190" alt="Clip Bridge in the row of apps in the system share menu"> | <img src="docs/images/guide-4-notifications.png" width="190" alt="Notifications: downloading, then a finished video with Send to Signal"> |
 
 The finished video is in the ClipBridge album in your gallery. Tap **Send to Signal** in the notification or in the app and choose who gets it.
 
@@ -31,7 +31,7 @@ In the app you can also:
 - **Paste a link:** tap the plus in the top left corner, paste the link and tap **Download**.
 - **Watch a video:** tap its picture. Tap the rest of the card to open the original post.
 - **Delete a video:** tap **Delete** or swipe the card. The trash icon at the top clears the whole history.
-- **Change settings:** the gear at the top has the language, mobile data, automatic deletion, updates and this guide.
+- **Change settings:** the gear at the top has the language, light or dark look, mobile data, automatic deletion, updates and this guide.
 
 Only public posts work. The app never signs in to any service.
 

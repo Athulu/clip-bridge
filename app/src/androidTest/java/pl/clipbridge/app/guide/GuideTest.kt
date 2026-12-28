@@ -33,7 +33,7 @@ class GuideTest {
 
     /** Od pierwszego kroku do ostatniego przycisku. */
     private fun goThrough() {
-        listOf("Tap Share under a video", "Choose Share via", "Pick Clip Bridge").forEachIndexed { number, title ->
+        listOf("Tap Share under a video", "Tap Share via…", "Pick Clip Bridge").forEachIndexed { number, title ->
             waitFor(title)
             rule.waitUntil("krok ${number + 1}", 30_000) {
                 rule.onAllNodes(hasContentDescription("Step ${number + 1} of 4")).fetchSemanticsNodes().isNotEmpty()

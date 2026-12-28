@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -25,11 +28,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,44 +67,76 @@ internal fun PostPicture() = Phone {
         Arrangement.SpaceBetween,
         Alignment.CenterVertically,
     ) {
-        repeat(4) { Line(24.dp) }
+        POST_ICONS.forEach { Icon(painterResource(it), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.outline) }
         Tap(CircleShape) { Icon(painterResource(R.drawable.ic_share), null, Modifier.padding(10.dp).size(22.dp)) }
     }
 }
 
-/** Menu udostępniania w samym X. */
+/** Przyciski pod postem w X, w tej kolejności. Udostępnianie jest po nich, ostatnie. */
+private val POST_ICONS = listOf(
+    R.drawable.ic_post_reply,
+    R.drawable.ic_post_repost,
+    R.drawable.ic_post_like,
+    R.drawable.ic_post_grok,
+    R.drawable.ic_post_bookmark,
+)
+
+/** Menu udostępniania w samym X: rząd okrągłych przycisków na dole. */
 @Composable
 internal fun ShareMenuPicture() = Phone {
     Film(Modifier.padding(16.dp).fillMaxWidth().height(90.dp))
     Sheet {
-        Text(stringResource(R.string.guide_picture_share_post), style = MaterialTheme.typography.titleSmall)
-        MenuRow { Line(130.dp) }
-        MenuRow { Line(100.dp) }
-        Tap(RoundedCornerShape(12.dp), Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_share), null, Modifier.size(22.dp))
-                Text(stringResource(R.string.guide_picture_share_via), style = MaterialTheme.typography.bodyLarge)
+        // Nad przyciskami X pokazuje co innego u każdego: rozmowy albo zachętę do czatu.
+        Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+            Line(150.dp)
+            Line(210.dp)
+        }
+        HorizontalDivider()
+        TileRow {
+            Tap(RoundedCornerShape(16.dp)) {
+                Tile(R.string.guide_picture_share_via) { RoundButton(R.drawable.ic_share) }
             }
+            Tile(R.string.guide_picture_copy_link) { RoundButton(R.drawable.ic_link) }
+            repeat(3) { Tile { Blank(CircleShape) } }
         }
     }
 }
 
-/** Systemowe menu z listą aplikacji. */
+/** Systemowe menu: link, pod nim kontakty, a na dole aplikacje. */
 @Composable
 internal fun AppsPicture() = Phone {
     Film(Modifier.padding(16.dp).fillMaxWidth().height(60.dp))
     Sheet {
-        Text(stringResource(R.string.action_share), style = MaterialTheme.typography.titleSmall)
-        repeat(2) { row ->
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                repeat(3) { column ->
-                    if (row == 0 && column == 1) {
-                        Tap(RoundedCornerShape(16.dp)) { AppTile { AppIcon(48.dp) } }
-                    } else {
-                        AppTile(name = null) { Box(Modifier.size(48.dp).background(faint, CircleShape)) }
-                    }
-                }
+        Text(
+            stringResource(R.string.guide_picture_sharing_link),
+            Modifier.padding(horizontal = 20.dp),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        HorizontalDivider()
+        SharedLink()
+        HorizontalDivider()
+        TileRow { repeat(5) { Tile { Contact() } } }
+        HorizontalDivider()
+        TileRow {
+            Tile { Blank(appShape) }
+            Tap(RoundedCornerShape(16.dp)) { Tile(R.string.app_name) { AppIcon(TILE_ICON, appShape) } }
+            repeat(3) { Tile { Blank(appShape) } }
+        }
+    }
+}
+
+@Composable
+private fun SharedLink() {
+    Surface(Modifier.padding(horizontal = 12.dp), RoundedCornerShape(12.dp), color = faint) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(36.dp).background(Color.Black, RoundedCornerShape(8.dp)), Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_platform_x), null, Modifier.size(22.dp), tint = Color.White)
             }
+            Column(Modifier.weight(1f)) {
+                Text("X", style = MaterialTheme.typography.bodyMedium)
+                Text("https://x.com/…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(painterResource(R.drawable.ic_copy), null, Modifier.size(22.dp))
         }
     }
 }
@@ -152,7 +188,7 @@ private fun Phone(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun Sheet(content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(12.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -166,14 +202,6 @@ private fun Tap(shape: RoundedCornerShape, modifier: Modifier = Modifier, conten
 /** Tekst, którego treść nie ma znaczenia. */
 @Composable
 private fun Line(width: Dp) = Box(Modifier.width(width).height(10.dp).background(faint, CircleShape))
-
-@Composable
-private fun MenuRow(content: @Composable () -> Unit) {
-    Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(22.dp).background(faint, CircleShape))
-        content()
-    }
-}
 
 @Composable
 private fun Film(modifier: Modifier) {
@@ -190,27 +218,56 @@ private fun PlayBadge() = Icon(
     tint = Color.White,
 )
 
+private val TILE_ICON = 48.dp
+
+/** Kształt ikon aplikacji na telefonach Samsunga. */
+private val appShape = RoundedCornerShape(16.dp)
+
+/** Rząd, który przewija się w bok, więc ostatni element jest ucięty krawędzią ekranu. */
 @Composable
-private fun AppTile(name: Int? = R.string.app_name, icon: @Composable () -> Unit) {
-    Column(Modifier.width(88.dp).padding(8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+private fun TileRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clipToBounds().wrapContentWidth(Alignment.Start, unbounded = true).padding(start = 8.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun Tile(name: Int? = null, icon: @Composable () -> Unit) {
+    Column(Modifier.width(86.dp).padding(vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         icon()
         if (name == null) {
-            Line(48.dp)
+            Line(44.dp)
         } else {
-            Text(
-                stringResource(name),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
+            Text(stringResource(name), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
         }
+    }
+}
+
+/** Przycisk X: ciemny znak na białym kole, także w ciemnym motywie. */
+@Composable
+private fun RoundButton(icon: Int) {
+    Box(Modifier.size(TILE_ICON).background(Color.White, CircleShape), Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = Color.Black)
+    }
+}
+
+@Composable
+private fun Blank(shape: Shape) = Box(Modifier.size(TILE_ICON).background(faint, shape))
+
+/** Kontakt ze znaczkiem aplikacji, w której się z nim rozmawia. */
+@Composable
+private fun Contact() {
+    Box {
+        Blank(CircleShape)
+        Box(Modifier.align(Alignment.BottomEnd).size(18.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp)))
     }
 }
 
 /** Ikona aplikacji taka, jak na ekranie telefonu. */
 @Composable
-private fun AppIcon(size: Dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(colorResource(R.color.ic_launcher_background)), Alignment.Center) {
+private fun AppIcon(size: Dp, shape: Shape = CircleShape) {
+    Box(Modifier.size(size).clip(shape).background(colorResource(R.color.ic_launcher_background)), Alignment.Center) {
         // Pierwszy plan ikony ma wokół siebie margines, który system przycina.
         Icon(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(size * 1.5f), tint = Color.Unspecified)
     }

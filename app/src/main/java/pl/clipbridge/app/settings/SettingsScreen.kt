@@ -61,6 +61,7 @@ import pl.clipbridge.app.updates.UpdateStep
 class SettingsActions(
     val back: () -> Unit,
     val setLanguage: (Language) -> Unit,
+    val setTheme: (Theme) -> Unit,
     val setMobileData: (Boolean) -> Unit,
     /** Ile filmów zniknie od razu po wybraniu tej odpowiedzi. */
     val expired: suspend (AutoDelete) -> Int,
@@ -106,6 +107,9 @@ fun SettingsScreen(
 
             Header(stringResource(R.string.settings_language))
             Choice(Language.entries, settings.language, { stringResource(it.label) }, actions.setLanguage)
+
+            Header(stringResource(R.string.settings_theme))
+            Choice(Theme.entries, settings.theme, { stringResource(it.label) }, actions.setTheme)
 
             Header(stringResource(R.string.settings_downloads))
             Toggle(R.string.settings_mobile_data, R.string.settings_mobile_data_details, settings.mobileData, actions.setMobileData)

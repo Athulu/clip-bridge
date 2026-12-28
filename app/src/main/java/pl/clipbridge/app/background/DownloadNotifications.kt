@@ -82,13 +82,24 @@ class DownloadNotifications(private val context: Context) {
         val previous = systemManager.activeNotifications.filter { it.id == PROGRESS_ID }.mapNotNull { it.tag } + shown
         (previous.toSet() - downloads.map { it.id }.toSet()).forEach { manager.cancel(it, PROGRESS_ID) }
         shown.clear()
-        downloads.forEach {
-            show(it.id, PROGRESS_ID, progress(it))
-            shown += it.id
-        }
-        // Android odrzuca zbyt częste aktualizacje.
+        val current = downloads.associate { it.id to progress(it) }
+        current.forEach { (id, notification) -> show(id, PROGRESS_ID, notification) }
+        shown += current.keys
+        // Android po cichu odrzuca zbyt częste aktualizacje, a następnej może długo nie być.
         delay(UPDATE_INTERVAL_MS)
+        repeat(MAX_REPEATS) {
+            val rejected = current.filter { (id, notification) -> visibleTitle(id).let { it != null && it != notification.title } }
+            if (rejected.isEmpty()) return
+            rejected.forEach { (id, notification) -> show(id, PROGRESS_ID, notification) }
+            delay(UPDATE_INTERVAL_MS)
+        }
     }
+
+    /** Null, gdy powiadomienia nie ma, na przykład dlatego, że użytkownik je odrzucił. */
+    private fun visibleTitle(id: String) =
+        systemManager.activeNotifications.firstOrNull { it.tag == id && it.id == PROGRESS_ID }?.notification?.title
+
+    private val Notification.title get() = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
 
     /** Powiadomienie usługi. Zbiera w jedną grupę powiadomienia zadań. */
     fun working(): Notification = builder(PROGRESS_CHANNEL)
@@ -197,5 +208,6 @@ class DownloadNotifications(private val context: Context) {
         private const val RESULT_CHANNEL = "results"
         private const val PROGRESS_GROUP = "progress"
         private const val UPDATE_INTERVAL_MS = 500L
+        private const val MAX_REPEATS = 3
     }
 }
