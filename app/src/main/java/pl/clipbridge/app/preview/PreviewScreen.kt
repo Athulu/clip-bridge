@@ -22,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -43,12 +44,14 @@ fun PreviewScreen(
     onSend: () -> Unit,
     onOpenLink: () -> Unit,
 ) {
+    // Musi być ponad podziałem na układy, bo inaczej pion i poziom pamiętałyby miejsce osobno.
+    val playback = rememberSaveable(saver = Playback.SAVER) { Playback() }
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
             // W poziomie przyciski stoją obok filmu, bo pod nim zabrałyby mu prawie całą wysokość.
             if (maxWidth > maxHeight) {
                 Row {
-                    VideoPlayer(video, download, Modifier.weight(1f).fillMaxHeight())
+                    VideoPlayer(video, download, playback, Modifier.weight(1f).fillMaxHeight())
                     Column(Modifier.width(240.dp).fillMaxHeight()) {
                         Title(download.platform, onBack)
                         Spacer(Modifier.weight(1f))
@@ -58,7 +61,7 @@ fun PreviewScreen(
             } else {
                 Column {
                     Title(download.platform, onBack)
-                    VideoPlayer(video, download, Modifier.weight(1f).fillMaxWidth())
+                    VideoPlayer(video, download, playback, Modifier.weight(1f).fillMaxWidth())
                     Buttons(signalInstalled, onSend, onOpenLink)
                 }
             }

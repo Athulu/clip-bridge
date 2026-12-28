@@ -2,6 +2,8 @@ package pl.clipbridge.app.preview
 
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
@@ -160,9 +162,17 @@ class PreviewTest {
             waitUntil("nowy odtwarzacz") { screen.player { it !== before } == true }
             assertEquals(1_500L, screen.player { it.currentPosition })
 
-            screen.recreate()
-            waitUntil("odtwarzacz po obrocie") { screen.player { true } == true }
-            assertEquals(1_500L, screen.player { it.currentPosition })
+            // Prawdziwy obrót, bo w poziomie ekran ma inny układ.
+            listOf(
+                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE to Configuration.ORIENTATION_LANDSCAPE,
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT to Configuration.ORIENTATION_PORTRAIT,
+            ).forEach { (request, orientation) ->
+                screen.onActivity { it.requestedOrientation = request }
+                waitUntil("odtwarzacz po obrocie") {
+                    screen.view { it.player != null && it.resources.configuration.orientation == orientation } == true
+                }
+                assertEquals(1_500L, screen.player { it.currentPosition })
+            }
             assertEquals("Zatrzymany film nie rusza sam", false, screen.player { it.playWhenReady })
         }
     }

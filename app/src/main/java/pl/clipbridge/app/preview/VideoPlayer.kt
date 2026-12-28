@@ -7,12 +7,8 @@ import android.util.Log
 import android.util.Pair
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -36,14 +32,22 @@ private const val MAX_LOOPED_SEC = 60
 internal val Download.loops: Boolean
     get() = mediaType == MediaType.GIF || durationSec?.let { it <= MAX_LOOPED_SEC } == true
 
+/** Miejsce w filmie, zapamiętane na czas, gdy odtwarzacz nie istnieje. */
+class Playback(var position: Long = 0, var playing: Boolean = true) {
+    companion object {
+        val SAVER = listSaver<Playback, Any>(
+            save = { listOf(it.position, it.playing) },
+            restore = { (position, playing) -> Playback(position as Long, playing as Boolean) },
+        )
+    }
+}
+
 /** Zaczyna grać od razu. Po powrocie do ekranu i po obrocie telefonu wznawia w tym samym miejscu. */
 @Composable
-fun VideoPlayer(video: Uri, download: Download, modifier: Modifier = Modifier) {
+fun VideoPlayer(video: Uri, download: Download, playback: Playback, modifier: Modifier = Modifier) {
     val loops = download.loops
     val context = LocalContext.current
     val view = remember { playerView(context, video, loops) }
-    var position by rememberSaveable { mutableLongStateOf(0L) }
-    var playing by rememberSaveable { mutableStateOf(true) }
 
     // Odtwarzacz zajmuje dekoder telefonu, więc istnieje tylko, gdy ekran jest widoczny.
     LifecycleStartEffect(video) {
@@ -55,13 +59,13 @@ fun VideoPlayer(video: Uri, download: Download, modifier: Modifier = Modifier) {
             .build()
         player.repeatMode = if (loops) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         player.addListener(KeepScreenOn(view))
-        player.setMediaItem(MediaItem.fromUri(video), position)
-        player.playWhenReady = playing
+        player.setMediaItem(MediaItem.fromUri(video), playback.position)
+        player.playWhenReady = playback.playing
         view.player = player
         player.prepare()
         onStopOrDispose {
-            position = player.currentPosition
-            playing = player.playWhenReady
+            playback.position = player.currentPosition
+            playback.playing = player.playWhenReady
             view.player = null
             view.keepScreenOn = false
             player.release()
