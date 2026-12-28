@@ -40,7 +40,7 @@ class AppSettingsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val app = context.applicationContext as ClipBridgeApp
 
-    // Przy tworzeniu ekranu od nowa i powrocie do niego przez chwilę nie ma na wierzchu żadnego.
+    // Przy tworzeniu ekranu od nowa i otwieraniu następnego przez chwilę nie ma na wierzchu żadnego.
     private fun waitFor(text: String) = rule.waitUntil(text, 30_000) {
         rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
     }
@@ -81,12 +81,12 @@ class AppSettingsTest {
     fun themeChangesScreens() {
         fun Context.night() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
         val phone = context.night()
-        ActivityScenario.launch(SettingsActivity::class.java).use { screen ->
-            listOf(
-                "Dark" to Configuration.UI_MODE_NIGHT_YES,
-                "Light" to Configuration.UI_MODE_NIGHT_NO,
-                "Same as the phone" to phone,
-            ).forEach { (choice, night) ->
+        listOf(
+            "Dark" to Configuration.UI_MODE_NIGHT_YES,
+            "Light" to Configuration.UI_MODE_NIGHT_NO,
+            "Same as the phone" to phone,
+        ).forEach { (choice, night) ->
+            ActivityScenario.launch(SettingsActivity::class.java).use { screen ->
                 waitFor("Appearance")
                 rule.onNode(isSelectable() and hasText(choice)).performScrollTo().performClick()
                 rule.waitUntil(choice, 30_000) {
@@ -94,8 +94,10 @@ class AppSettingsTest {
                     screen.onActivity { shown = it.night() }
                     shown == night
                 }
-                // Ekran otwarty później też ma ten motyw.
-                ActivityScenario.launch(GuideActivity::class.java).use { guide -> guide.onActivity { assertEquals(choice, night, it.night()) } }
+            }
+            // Ekran otwarty później też ma ten motyw. Test otwiera go po zamknięciu poprzedniego, bo inaczej by go zniszczył.
+            ActivityScenario.launch(GuideActivity::class.java).use { screen ->
+                screen.onActivity { assertEquals(choice, night, it.night()) }
             }
         }
         assertEquals("Reszta telefonu bez zmian", phone, context.night())
