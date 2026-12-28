@@ -16,9 +16,9 @@ version = json.loads((built / "output-metadata.json").read_text())["elements"][0
 name, code = version["versionName"], version["versionCode"]
 
 # 0.2.31 to wydanie 0.2 z przebiegu CI numer 31.
-notes = Path(__file__).parent.parent / "docs" / "wydania" / f"{name.rpartition('.')[0]}.md"
+notes = Path(__file__).parent.parent / "docs" / "releases" / f"{name.rpartition('.')[0]}.md"
 if not notes.is_file():
-    sys.exit(f"::error::Brak opisu wydania: {notes.name} w docs/wydania.")
+    sys.exit(f"::error::Brak opisu wydania: {notes.name} w docs/releases.")
 text = notes.read_text(encoding="utf-8").strip()
 
 target.mkdir(parents=True, exist_ok=True)

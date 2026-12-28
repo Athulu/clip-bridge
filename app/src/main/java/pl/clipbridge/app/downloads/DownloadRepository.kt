@@ -20,7 +20,6 @@ import java.util.UUID
  */
 class DownloadRepository(
     private val database: ClipBridgeDatabase,
-    private val errorMessage: (ErrorCode) -> String,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val dao = database.downloads()
@@ -39,6 +38,14 @@ class DownloadRepository(
     )
 
     suspend fun get(id: String): Download? = dao.get(id)
+
+    fun observe(id: String): Flow<Download?> = dao.observe(id)
+
+    suspend fun ids(): List<String> = dao.ids()
+
+    suspend fun completed(): List<Download> = dao.withStatus(DownloadStatus.COMPLETED)
+
+    suspend fun failed(): List<Download> = dao.withStatus(DownloadStatus.FAILED)
 
     /** Zadania czekające na start, od najstarszych. */
     suspend fun queued(): List<Download> {
@@ -89,7 +96,7 @@ class DownloadRepository(
         }
 
     suspend fun fail(id: String, code: ErrorCode): Boolean = move(id, DownloadStatus.FAILED) {
-        it.copy(progress = null, localPath = null, errorCode = code, errorMessage = errorMessage(code))
+        it.copy(progress = null, localPath = null, errorCode = code)
     }
 
     /** Wpis zostaje do czasu sprzątnięcia plików. Potem usuwa go [removeCancelled]. */
@@ -104,6 +111,17 @@ class DownloadRepository(
     suspend fun removeFailed(id: String): Boolean {
         recover()
         return dao.delete(id, DownloadStatus.FAILED) > 0
+    }
+
+    /** Usuwa ukończony wpis. Plik z galerii trzeba usunąć wcześniej, a miniaturę potem. */
+    suspend fun removeCompleted(id: String): Boolean {
+        recover()
+        return dao.delete(id, DownloadStatus.COMPLETED) > 0
+    }
+
+    /** [localPath] sprawdza, czy wpis nadal dotyczy tego samego pliku. */
+    suspend fun setMissing(id: String, localPath: String, missing: Boolean): Boolean = change(id) {
+        if (it.status == DownloadStatus.COMPLETED && it.localPath == localPath) it.copy(fileMissing = missing) else null
     }
 
     /**

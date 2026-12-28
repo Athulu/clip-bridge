@@ -21,8 +21,8 @@ android {
         targetSdk = 37
         // Numer rośnie z każdym przebiegiem CI, więc nowszy APK zawsze aktualizuje starszy.
         versionCode = providers.environmentVariable("CLIPBRIDGE_VERSION_CODE").orNull?.toInt() ?: 1
-        // Podniesienie „0.2” publikuje wydanie na GitHubie. Wymaga opisu w docs/wydania.
-        versionName = "0.2.$versionCode"
+        // Podniesienie „1.0” publikuje wydanie na GitHubie. Wymaga opisu w docs/releases.
+        versionName = "1.0.$versionCode"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -46,7 +46,9 @@ android {
             ndk { abiFilters += "x86_64" }
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             ndk { abiFilters += "arm64-v8a" }
             signingConfig = signingConfigs.findByName("release")
         }
@@ -58,6 +60,12 @@ android {
             matchingFallbacks += "release"
         }
     }
+
+    // Biblioteki mają teksty w kilkudziesięciu językach.
+    androidResources { localeFilters += listOf("en", "pl") }
+
+    // Język zmienia się w aplikacji, więc paczka musi mieć wszystkie naraz.
+    bundle { language { enableSplit = false } }
 
     buildFeatures {
         compose = true

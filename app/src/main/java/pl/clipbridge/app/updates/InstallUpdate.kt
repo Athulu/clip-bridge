@@ -4,10 +4,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import android.widget.Toast
 import androidx.core.content.FileProvider
 import pl.clipbridge.app.R
 import pl.clipbridge.app.background.TAG
+import pl.clipbridge.app.settings.toast
 import java.io.File
 
 /** Otwiera systemowy instalator. Za pierwszym razem system sam prosi o zgodę na instalowanie z tej aplikacji. */
@@ -17,7 +17,7 @@ object InstallUpdate {
             context.startActivity(intent(context, apk))
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "Brak instalatora", e)
-            Toast.makeText(context.applicationContext, R.string.update_no_installer, Toast.LENGTH_LONG).show()
+            context.toast(R.string.update_no_installer)
         }
     }
 

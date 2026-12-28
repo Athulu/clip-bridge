@@ -21,7 +21,7 @@ class StartupTest {
     fun startsWithNameAndHistory() {
         rule.onNodeWithText("Clip Bridge").assertIsDisplayed()
         // Baza odpowiada chwilę po starcie. Inne testy sprzątają po sobie, więc Historia jest pusta.
-        rule.waitUntil(10_000) { rule.onAllNodesWithText("Udostępnij film", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText("Share a video", substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

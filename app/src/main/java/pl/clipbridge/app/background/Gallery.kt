@@ -1,8 +1,12 @@
 package pl.clipbridge.app.background
 
+import android.app.RecoverableSecurityException
 import android.content.ContentResolver
+import android.content.ContentUris
 import android.content.ContentValues
+import android.content.IntentSender
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +50,53 @@ class Gallery(private val resolver: ContentResolver, private val now: () -> Long
             false
         }
     }
+
+    /**
+     * Usuwa pliki z galerii. Brak pliku to też sukces. Zwraca null albo pliki, których system nie pozwolił usunąć,
+     * bo po ponownej instalacji nie należą już do aplikacji.
+     */
+    suspend fun remove(files: List<Uri>): Refused? = withContext(Dispatchers.IO) {
+        var question: IntentSender? = null
+        val refused = files.filter { file ->
+            try {
+                resolver.delete(file, null, null)
+                false
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Usunięcie pliku wymaga zgody", e)
+                if (e is RecoverableSecurityException) question = e.userAction.actionIntent.intentSender
+                true
+            }
+        }
+        when {
+            refused.isEmpty() -> null
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+                Refused(refused.toSet(), MediaStore.createDeleteRequest(resolver, refused).intentSender)
+            else -> Refused(refused.toSet(), question)
+        }
+    }
+
+    /** Pliki, których nie ma już w galerii, także te w koszu. Null, gdy galeria nie odpowiada. */
+    suspend fun missing(files: List<Uri>): Set<Uri>? = withContext(Dispatchers.IO) {
+        if (files.isEmpty()) return@withContext emptySet()
+        // Bez dodatkowych uprawnień galeria podaje tylko pliki aplikacji, więc jedno zapytanie wystarcza dla prawie wszystkich.
+        val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val own = resolver.query(collection, arrayOf(MediaStore.MediaColumns._ID), null, null, null)?.use { cursor ->
+            buildSet<Uri> { while (cursor.moveToNext()) add(ContentUris.withAppendedId(collection, cursor.getLong(0))) }
+        } ?: return@withContext null
+        files.filter { it !in own && !belongsToOther(it) }.toSet()
+    }
+
+    private fun belongsToOther(file: Uri): Boolean = try {
+        resolver.openFileDescriptor(file, "r")?.close()
+        false
+    } catch (_: SecurityException) {
+        true
+    } catch (_: IOException) {
+        false
+    }
+
+    /** [sender] otwiera pytanie systemu. */
+    class Refused(val files: Set<Uri>, val sender: IntentSender?)
 
     /**
      * Fragment identyfikatora jest konieczny: MediaStore nie rozróżnia dwóch powstających naraz plików

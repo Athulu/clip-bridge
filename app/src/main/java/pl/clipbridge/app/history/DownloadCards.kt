@@ -7,21 +7,29 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -33,12 +41,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import pl.clipbridge.app.R
 import pl.clipbridge.app.downloads.Download
 import pl.clipbridge.app.downloads.DownloadStatus
 import pl.clipbridge.app.downloads.Platform
 import pl.clipbridge.app.icon
+import pl.clipbridge.app.formatMoment
 import pl.clipbridge.app.label
+import pl.clipbridge.app.message
 import pl.clipbridge.app.share.SignalShare
 import pl.clipbridge.app.shortLink
 import pl.clipbridge.app.statusText
@@ -74,7 +85,7 @@ fun CurrentCard(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-                download.errorMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                download.errorCode?.let { Text(stringResource(it.message), style = MaterialTheme.typography.bodyMedium) }
             } else {
                 Text(download.statusText(LocalResources.current).orEmpty(), style = MaterialTheme.typography.bodyMedium)
                 if (download.status != DownloadStatus.QUEUED) Progress(download.progress)
@@ -101,39 +112,94 @@ private fun Progress(fraction: Float?) {
 private fun Modifier.openLink(download: Download, actions: HistoryActions): Modifier =
     clickable(onClickLabel = stringResource(R.string.action_open_link)) { actions.openLink(download) }
 
-/** Film zapisany w galerii. Obrazek otwiera podgląd, przycisk wysyła film, a reszta karty otwiera oryginalny post. */
+/**
+ * Film zapisany w galerii. Obrazek otwiera podgląd, a reszta karty oryginalny post.
+ * [onDelete] najpierw pyta, więc karta przesunięta na bok wraca na miejsce.
+ */
 @Composable
-fun FinishedCard(download: Download, actions: HistoryActions, signalInstalled: Boolean, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    Card(modifier.cardWidth().padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.Top) {
-            PlayableThumbnail(download, actions)
-            Column(Modifier.weight(1f).openLink(download, actions)) {
-                // Ikona ma 2 dp zapasu w swoim wierszu. Dzięki temu zaczyna się równo z obrazkiem.
-                Column(Modifier.padding(top = 10.dp, end = 12.dp), Arrangement.spacedBy(4.dp)) {
-                    Source(download.platform)
-                    Link(download.sourceUrl)
-                    Detail(
-                        listOfNotNull(
-                            download.mediaType?.let { stringResource(it.label) },
-                            download.fileSizeBytes?.let { Formatter.formatShortFileSize(context, it) },
-                            download.durationSec?.let { DateUtils.formatElapsedTime(it.toLong()) },
-                        ).joinToString(" · "),
-                    )
-                    Detail(
-                        DateUtils.formatDateTime(
-                            context,
-                            download.completedAt ?: download.createdAt,
-                            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
-                        ),
-                    )
+fun FinishedCard(
+    download: Download,
+    actions: HistoryActions,
+    onDelete: (Download) -> Unit,
+    signalInstalled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    // Bez pliku nie ma czego żałować ani o co pytać.
+    val delete = { if (download.fileMissing) actions.delete(download) else onDelete(download) }
+    val swipe = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    SwipeToDismissBox(
+        state = swipe,
+        modifier = modifier.cardWidth().padding(vertical = 4.dp),
+        backgroundContent = { DeleteBackground(swipe.dismissDirection) },
+        onDismiss = {
+            scope.launch { swipe.reset() }
+            delete()
+        },
+    ) {
+        Card(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.Top) {
+                if (download.fileMissing) {
+                    Thumbnail(download, THUMBNAIL, Modifier.padding(12.dp).size(THUMBNAIL).clip(MaterialTheme.shapes.small).alpha(0.4f))
+                } else {
+                    PlayableThumbnail(download, actions)
                 }
-                TextButton(onClick = { actions.send(download) }, Modifier.align(Alignment.End).padding(end = 4.dp, bottom = 4.dp)) {
-                    Text(stringResource(SignalShare.label(signalInstalled)))
+                Column(Modifier.weight(1f)) {
+                    // Ikona ma 2 dp zapasu w swoim wierszu. Dzięki temu zaczyna się równo z obrazkiem.
+                    Column(
+                        Modifier.fillMaxWidth().openLink(download, actions).padding(top = 10.dp, end = 12.dp),
+                        Arrangement.spacedBy(4.dp),
+                    ) {
+                        Source(download.platform)
+                        Link(download.sourceUrl)
+                        if (download.fileMissing) {
+                            Text(
+                                stringResource(R.string.file_missing),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        } else {
+                            Details(download)
+                        }
+                    }
+                    FlowRow(Modifier.align(Alignment.End).padding(end = 4.dp, bottom = 4.dp), Arrangement.End) {
+                        if (download.fileMissing) {
+                            TextButton(delete) { Text(stringResource(R.string.action_remove)) }
+                            TextButton({ actions.retry(download) }) { Text(stringResource(R.string.action_download_again)) }
+                        } else {
+                            TextButton(delete) { Text(stringResource(R.string.action_delete)) }
+                            TextButton({ actions.send(download) }) { Text(stringResource(SignalShare.label(signalInstalled))) }
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+/** Widać je spod przesuwanej karty. */
+@Composable
+private fun DeleteBackground(direction: SwipeToDismissBoxValue) {
+    if (direction == SwipeToDismissBoxValue.Settled) return
+    Box(
+        Modifier.fillMaxSize().clip(CardDefaults.shape).background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 24.dp),
+        contentAlignment = if (direction == SwipeToDismissBoxValue.StartToEnd) Alignment.CenterStart else Alignment.CenterEnd,
+    ) {
+        Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+    }
+}
+
+@Composable
+private fun Details(download: Download) {
+    val context = LocalContext.current
+    Detail(
+        listOfNotNull(
+            download.mediaType?.let { stringResource(it.label) },
+            download.fileSizeBytes?.let { Formatter.formatShortFileSize(context, it) },
+            download.durationSec?.let { DateUtils.formatElapsedTime(it.toLong()) },
+        ).joinToString(" · "),
+    )
+    Detail(formatMoment(context, download.completedAt ?: download.createdAt))
 }
 
 @Composable

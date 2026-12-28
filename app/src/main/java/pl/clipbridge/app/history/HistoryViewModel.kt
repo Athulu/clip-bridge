@@ -50,6 +50,10 @@ class HistoryViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    fun add(link: String) {
+        scope.launch { queue.add(link) }
+    }
+
     fun cancel(id: String) {
         scope.launch { queue.cancel(id) }
     }
