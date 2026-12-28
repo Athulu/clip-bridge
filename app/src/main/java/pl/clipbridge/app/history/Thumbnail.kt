@@ -5,25 +5,21 @@ import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.DpSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import pl.clipbridge.app.downloads.Download
-import pl.clipbridge.app.icon
 
-/** Kadr z filmu, a gdy go nie ma, ikona serwisu. */
+/** Kadr z filmu, a gdy go nie ma, samo tło. */
 @Composable
 fun Thumbnail(download: Download, size: DpSize, modifier: Modifier = Modifier) {
     val (width, height) = with(LocalDensity.current) { size.width.roundToPx() to size.height.roundToPx() }
@@ -32,17 +28,8 @@ fun Thumbnail(download: Download, size: DpSize, modifier: Modifier = Modifier) {
     val image by produceState(key?.let(Thumbnails::cached), key) {
         value = key?.let { Thumbnails.load(it, checkNotNull(download.thumbnailPath), width, height) }
     }
-    Box(modifier.background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
-        val loaded = image
-        if (loaded != null) {
-            Image(loaded, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-        } else {
-            Icon(
-                painterResource(download.platform.icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    Box(modifier.background(MaterialTheme.colorScheme.surface)) {
+        image?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize()) }
     }
 }
 

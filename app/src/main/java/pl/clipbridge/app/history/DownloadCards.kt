@@ -2,13 +2,18 @@ package pl.clipbridge.app.history
 
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -19,10 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
@@ -45,9 +52,7 @@ fun Modifier.cardWidth(): Modifier = widthIn(max = 640.dp).fillMaxWidth().paddin
 @Composable
 fun CurrentCard(
     download: Download,
-    onCancel: (String) -> Unit,
-    onRetry: (String) -> Unit,
-    onRemove: (String) -> Unit,
+    actions: HistoryActions,
     modifier: Modifier = Modifier,
 ) {
     val failed = download.status == DownloadStatus.FAILED
@@ -58,8 +63,10 @@ fun CurrentCard(
             Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = if (failed || cancellable) 4.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Source(download.platform)
-            Link(download.sourceUrl)
+            Column(Modifier.fillMaxWidth().openLink(download, actions), Arrangement.spacedBy(4.dp)) {
+                Source(download.platform)
+                Link(download.sourceUrl)
+            }
             if (failed) {
                 Text(
                     stringResource(R.string.status_failed),
@@ -73,10 +80,10 @@ fun CurrentCard(
             }
             Row(Modifier.align(Alignment.End)) {
                 if (failed) {
-                    TextButton(onClick = { onRemove(download.id) }) { Text(stringResource(R.string.action_remove)) }
-                    TextButton(onClick = { onRetry(download.id) }) { Text(stringResource(R.string.action_retry)) }
+                    TextButton(onClick = { actions.removeFailed(download) }) { Text(stringResource(R.string.action_remove)) }
+                    TextButton(onClick = { actions.retry(download) }) { Text(stringResource(R.string.action_retry)) }
                 } else if (cancellable) {
-                    TextButton(onClick = { onCancel(download.id) }) { Text(stringResource(R.string.action_cancel)) }
+                    TextButton(onClick = { actions.cancel(download) }) { Text(stringResource(R.string.action_cancel)) }
                 }
             }
         }
@@ -89,15 +96,25 @@ private fun Progress(fraction: Float?) {
     if (fraction == null) LinearProgressIndicator(modifier) else LinearProgressIndicator({ fraction }, modifier)
 }
 
-/** Film zapisany w galerii. */
 @Composable
-fun FinishedCard(download: Download, modifier: Modifier = Modifier) {
+private fun Modifier.openLink(download: Download, actions: HistoryActions): Modifier =
+    clickable(onClickLabel = stringResource(R.string.action_open_link)) { actions.openLink(download) }
+
+/** Film zapisany w galerii. Obrazek odtwarza film, a reszta karty otwiera oryginalny post. */
+@Composable
+fun FinishedCard(download: Download, actions: HistoryActions, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    // Czytnik ekranu czyta kartę jednym ciągiem.
-    Card(modifier.cardWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {}) {
-        Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Thumbnail(download, THUMBNAIL, Modifier.size(THUMBNAIL).clip(MaterialTheme.shapes.small))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Card(modifier.cardWidth().padding(vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PlayableThumbnail(download, actions)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .openLink(download, actions)
+                    .heightIn(min = THUMBNAIL.height + 24.dp)
+                    .padding(top = 12.dp, end = 12.dp, bottom = 12.dp),
+                Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            ) {
                 Source(download.platform)
                 Link(download.sourceUrl)
                 Detail(
@@ -120,6 +137,26 @@ fun FinishedCard(download: Download, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun PlayableThumbnail(download: Download, actions: HistoryActions) {
+    val description = stringResource(R.string.action_play)
+    Box(
+        Modifier
+            .clickable { actions.play(download) }
+            .semantics { contentDescription = description }
+            .padding(12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Thumbnail(download, THUMBNAIL, Modifier.size(THUMBNAIL).clip(MaterialTheme.shapes.small))
+        Icon(
+            painterResource(R.drawable.ic_play),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape).padding(4.dp),
+        )
+    }
+}
+
+@Composable
 private fun Source(platform: Platform) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(platform.icon), contentDescription = null, modifier = Modifier.size(16.dp))
@@ -132,7 +169,7 @@ private fun Link(url: String) {
     Text(
         shortLink(url),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = MaterialTheme.colorScheme.primary,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

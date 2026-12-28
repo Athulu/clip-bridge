@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.DarkMode
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -14,17 +15,20 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -53,12 +57,20 @@ class HistoryScreenTest {
     private var dark by mutableStateOf(false)
     private val pressed = mutableListOf<String>()
 
+    private val actions = HistoryActions(
+        cancel = { pressed += "Anuluj ${it.id}" },
+        retry = { pressed += "Ponów ${it.id}" },
+        removeFailed = { pressed += "Usuń ${it.id}" },
+        play = { pressed += "Film ${it.id}" },
+        openLink = { pressed += "Post ${it.id}" },
+    )
+
     private fun show(vararg downloads: Download) {
         history = History.of(downloads.toList())
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.DarkMode(dark)) {
                 ClipBridgeTheme {
-                    HistoryScreen(history, { pressed += "Anuluj $it" }, { pressed += "Ponów $it" }, { pressed += "Usuń $it" })
+                    HistoryScreen(history, actions)
                 }
             }
         }
@@ -137,6 +149,18 @@ class HistoryScreenTest {
     }
 
     @Test
+    fun pictureOpensFilmAndTheRestOfCardOpensPost() {
+        show(finished(1), current(DownloadStatus.FAILED))
+        rule.onNodeWithContentDescription("Odtwórz film").performClick()
+        assertEquals(listOf("Film film-1"), pressed)
+        rule.onNodeWithText("example.com/video/1").performClick()
+        // Liczy się cała prawa część, także pod tekstem i przy samej krawędzi.
+        rule.onNodeWithText("example.com/video/1").performTouchInput { click(bottomRight - Offset(5f, 5f)) }
+        rule.onNodeWithText("tiktok.com/@a/video/7").performClick()
+        assertEquals(listOf("Film film-1", "Post film-1", "Post film-1", "Post zadanie"), pressed)
+    }
+
+    @Test
     fun thumbnailIsShownAndReplacedAfterDownloadingAgain() {
         val file = File(rule.activity.cacheDir, "miniatura-test.jpg")
         fun paint(color: Int) = file.outputStream().use { out ->
@@ -144,7 +168,7 @@ class HistoryScreenTest {
                 .compress(Bitmap.CompressFormat.JPEG, 90, out)
         }
         fun count(matches: (Int) -> Boolean): Int {
-            val image = rule.onNode(hasText("example.com/video/1")).captureToImage().asAndroidBitmap()
+            val image = rule.onNodeWithContentDescription("Odtwórz film").captureToImage().asAndroidBitmap()
             return (0 until image.height step 4).sumOf { y -> (0 until image.width step 4).count { x -> matches(image.getPixel(x, y)) } }
         }
         val red = { pixel: Int -> Color.red(pixel) > 200 && Color.green(pixel) < 60 && Color.blue(pixel) < 60 }

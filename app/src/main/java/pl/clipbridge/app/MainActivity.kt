@@ -12,13 +12,25 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import pl.clipbridge.app.history.HistoryActions
 import pl.clipbridge.app.history.HistoryScreen
 import pl.clipbridge.app.history.HistoryViewModel
+import pl.clipbridge.app.share.OpenDownload
 
 class MainActivity : ComponentActivity() {
     private val model: HistoryViewModel by viewModels {
         val app = application as ClipBridgeApp
         viewModelFactory { initializer { HistoryViewModel(app.downloads, app.queue, app.scope) } }
+    }
+
+    private val actions by lazy {
+        HistoryActions(
+            cancel = { model.cancel(it.id) },
+            retry = { model.retry(it.id) },
+            removeFailed = { model.removeFailed(it.id) },
+            play = { OpenDownload.play(this, it) },
+            openLink = { OpenDownload.link(this, it) },
+        )
     }
 
     // Etap 7 zastąpi to ekranem pierwszego uruchomienia. Bez zgody pobieranie działa, ale po cichu.
@@ -34,7 +46,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ClipBridgeTheme {
                 val history by model.history.collectAsStateWithLifecycle()
-                HistoryScreen(history, onCancel = model::cancel, onRetry = model::retry, onRemove = model::removeFailed)
+                HistoryScreen(history, actions)
             }
         }
     }
