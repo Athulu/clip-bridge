@@ -77,6 +77,18 @@ class RemovalTest {
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
             .use { it.readBytes().decodeToString() }
 
+    /** Polecenie czyta treść aż do zamknięcia wejścia. Nowszy Android zostawia je otwarte, więc trzeba je zamknąć. */
+    private fun writeByShell(file: Uri) {
+        val command = "content write --uri $file"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            shell(command)
+            return
+        }
+        val (output, input, errors) = instrumentation.uiAutomation.executeShellCommandRwe(command)
+        ParcelFileDescriptor.AutoCloseOutputStream(input).use { it.write("film".toByteArray()) }
+        listOf(output, errors).forEach { stream -> ParcelFileDescriptor.AutoCloseInputStream(stream).use { it.readBytes() } }
+    }
+
     /** Film, którego właścicielem jest powłoka systemu, a nie ta aplikacja. */
     private fun foreignFile(): Uri {
         val name = "cudzy-${System.nanoTime()}.mp4"
@@ -85,8 +97,8 @@ class RemovalTest {
         val row = shell("content query --uri $collection --projection _id:_display_name").lines().first { name in it }
         val id = checkNotNull(Regex("_id=(\\d+)").find(row)).groupValues[1].toLong()
         return ContentUris.withAppendedId(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), id).also {
-            shell("content write --uri $it")
             foreign = it
+            writeByShell(it)
         }
     }
 
