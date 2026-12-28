@@ -86,7 +86,6 @@ W wersji 0.1.6 sprawdzone też: TikTok `@leenabhushan/video/6748451240264420610`
 Zostało do sprawdzenia przy okazji:
 
 - Dźwięk z Facebooka: jedyny pobrany film był niemy i serwis nie podał ścieżki dźwięku. Potrzebny publiczny film, który na pewno ma dźwięk (etap 3).
-- GIF z X na telefonie: rozpoznawanie ma test jednostkowy, ale brakuje publicznego posta z GIF-em (etap 5).
 - Konwersja była sprawdzona tylko na emulatorze, bo żaden z linków jej nie wymagał.
 
 ## Etap 2
@@ -182,8 +181,16 @@ Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.21, 2026-12-28), aktual
 - Anuluj podczas odczytu informacji: karta znika, w galerii nie ma nowego pliku. Przerwanie w trakcie pobierania pliku sprawdzają testy na emulatorze.
 - Miniatury, filtr, tryb jasny i ciemny: poprawne. Bez awarii w logach.
 - 500 wpisów (APK `perf`, 120 Hz, czyli 8,3 ms na klatkę): pierwsze przewijanie 1,5% opóźnionych klatek, następne od 0,3% do 1,1%. 95% klatek zajmuje najwyżej 7 ms, a 99% najwyżej 9 ms.
+- Dotknięcia karty (APK 0.1.24): obrazek otwiera film w domyślnym odtwarzaczu. Link YouTube i X otwiera ich aplikacje, a link TikToka domyślną przeglądarkę, bo TikToka na telefonie nie ma. Z X przycisk Wstecz nie wraca do Clip Bridge, bo X uruchamia swój własny ekran.
 
 Zostaje na później:
 
 - Własny odtwarzacz i Wyślij na Signal na karcie (etap 5). Do tego czasu obrazek otwiera film w odtwarzaczu telefonu (`OpenDownload.play`).
 - Usuwanie ukończonych wpisów, karta „Plik usunięty z urządzenia” i Wyczyść wszystko (etap 6). Przycisk Ustawienia (etap 7).
+
+### GIF-y z X (poprawka po etapie 4)
+
+- Samsung (`SECMPEG4Extractor`) nie widzi wideo w MP4, które X robi z GIF-ów, choć plik jest poprawny i odtwarza go ffmpeg. Aplikacja zgłaszała wtedy „Pod tym linkiem nie ma filmu”. Skaner galerii też nie odczytuje takiego pliku.
+- Gdy Android nie widzi wideo w pobranym pliku, silnik najpierw go przepakowuje bez utraty jakości, a gdy to nie wystarczy, konwertuje (`Conversion.repairs`). `NO_VIDEO` pojawia się dopiero, gdy zawiodą oba sposoby.
+- Emulator czyta te pliki bez naprawy, więc test udaje odmowę, a prawdziwe GIF-y sprawdzamy na telefonie.
+- Sprawdzone na telefonie (APK 0.1.26, 2026-12-28): `MMaxFan/status/2132743201945788846` (400x278, 4 s) i `mathsboi42/status/2132882104266469670` (480x390, 2 s) pobierają się po samym przepakowaniu, mają miniatury i oznaczenie GIF, a galeria zna ich wymiary i czas. GIF otwarty z karty odtwarza się. TikTok pobiera się jak dotąd, bez naprawy.
