@@ -107,19 +107,6 @@ internal class YtDlpUpdater(
         }
     }
 
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
     companion object {
         private const val MAX_SHEBANG = 16
         const val RELEASE_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download"
@@ -128,6 +115,19 @@ internal class YtDlpUpdater(
         val CHECK_INTERVAL_MS = TimeUnit.HOURS.toMillis(24)
         val RETRY_INTERVAL_MS = TimeUnit.HOURS.toMillis(1)
     }
+}
+
+internal fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
 }
 
 internal object HttpFetcher : Fetcher {

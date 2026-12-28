@@ -1,6 +1,7 @@
 package pl.clipbridge.app
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,10 +13,13 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.launch
 import pl.clipbridge.app.history.HistoryActions
 import pl.clipbridge.app.history.HistoryScreen
 import pl.clipbridge.app.history.HistoryViewModel
+import pl.clipbridge.app.settings.SettingsActivity
 import pl.clipbridge.app.share.OpenDownload
+import pl.clipbridge.app.updates.UpdateDialog
 
 class MainActivity : ComponentActivity() {
     private val model: HistoryViewModel by viewModels {
@@ -30,6 +34,7 @@ class MainActivity : ComponentActivity() {
             removeFailed = { model.removeFailed(it.id) },
             play = { OpenDownload.play(this, it) },
             openLink = { OpenDownload.link(this, it) },
+            openSettings = ::openSettings,
         )
     }
 
@@ -43,11 +48,32 @@ class MainActivity : ComponentActivity() {
             // Gdy zgoda już jest albo użytkownik odmówił na stałe, system nic nie pokazuje.
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        val app = application as ClipBridgeApp
+        // Wersje do testów i pomiarów mają inny identyfikator, więc wydanie by ich nie zaktualizowało.
+        if (savedInstanceState == null && BuildConfig.BUILD_TYPE == "release") {
+            app.scope.launch { app.updates.checkOnLaunch() }
+        }
         setContent {
             ClipBridgeTheme {
                 val history by model.history.collectAsStateWithLifecycle()
                 HistoryScreen(history, actions)
+
+                val updates by app.updates.state.collectAsStateWithLifecycle()
+                val release = updates.available
+                if (updates.asking && release != null) {
+                    UpdateDialog(
+                        release,
+                        onUpdate = {
+                            app.scope.launch { app.updates.download() }
+                            // Tam widać postęp i stamtąd otwiera się instalator.
+                            openSettings()
+                        },
+                        onDecline = app.updates::decline,
+                    )
+                }
             }
         }
     }
+
+    private fun openSettings() = startActivity(Intent(this, SettingsActivity::class.java))
 }
