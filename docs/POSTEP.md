@@ -28,6 +28,20 @@ GitHub Actions uruchamia obie części przy każdym pull requeście, na emulator
 - `scripts/check-signature.sh` przerywa CI, gdy APK ma inny podpis.
 - Pull requesty z forków nie mają dostępu do sekretów, więc ich budowanie kończy się błędem podpisu.
 
+## Wydania i aktualizacje w aplikacji
+
+Życzenie użytkownika z 2026-12-28, poza etapami. Etap 7 ma rozbudować istniejący ekran Ustawień (pakiet `settings`), a nie tworzyć nowy.
+
+Jak wydać nową wersję: w jednym pull requeście podnieś `0.2` w `versionName` (`app/build.gradle.kts`) i dodaj `docs/wydania/<numer>.md` z opisem zmian, zwykłym tekstem, bo aplikacja pokazuje go w pytaniu. Po scaleniu i zielonych testach CI samo publikuje wydanie `v<numer>.<versionCode>`. Scalenie bez zmiany numeru nic nie publikuje.
+
+Jak działa:
+
+- Wydanie zawiera APK i `wersja.json` (numer, rozmiar, SHA-256, opis). Aplikacja czyta `releases/latest/download/wersja.json`, bo API GitHuba ma limit zapytań. Nazw plików i pól nie wolno zmieniać: czytają je zainstalowane już wersje.
+- `AppUpdates` sprawdza wydanie przy każdym otwarciu aplikacji i pyta o nowsze. „Nie teraz” zapisuje jego numer, więc następne pytanie dotyczy dopiero kolejnego wydania.
+- W Ustawieniach jest ręczne sprawdzenie, aktualizacja (także odrzuconego wydania) i wyłącznik automatycznego sprawdzania.
+- APK ląduje w `cacheDir/updates`, a po sprawdzeniu sumy otwiera go systemowy instalator. Przy pierwszej aktualizacji Android prosi o zgodę na instalowanie z Clip Bridge.
+- Tylko typ `release` sprawdza wydania sam. Wersje do testów i pomiarów mają inny identyfikator.
+
 ## Etap 0
 
 Zrobione: pusta aplikacja Compose (Material 3, tryb jasny i ciemny, kolory z tapety), testy, CI, podpis.

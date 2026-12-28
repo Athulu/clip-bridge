@@ -15,6 +15,8 @@ import pl.clipbridge.app.downloads.ClipBridgeDatabase
 import pl.clipbridge.app.downloads.DownloadRepository
 import pl.clipbridge.app.engine.DownloadEngine
 import pl.clipbridge.app.engine.YtDlpEngine
+import pl.clipbridge.app.updates.AppUpdates
+import pl.clipbridge.app.updates.SavedUpdateChoices
 
 class ClipBridgeApp : Application() {
     /** Praca, która ma przetrwać zamknięcie ekranu. */
@@ -50,8 +52,13 @@ class ClipBridgeApp : Application() {
         )
     }
 
+    val updates by lazy {
+        AppUpdates(BuildConfig.VERSION_CODE, cacheDir.resolve("updates"), SavedUpdateChoices(this))
+    }
+
     override fun onCreate() {
         super.onCreate()
+        scope.launch { updates.cleanUp() }
         scope.launch {
             downloads.recover()
             // Zwykle przerwaną pracę wznawia system. To zabezpieczenie, gdyby zlecenie nie zdążyło powstać.

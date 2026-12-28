@@ -65,6 +65,7 @@ class HistoryScreenTest {
         play = { pressed += "Film ${it.id}" },
         send = { pressed += "Wyślij ${it.id}" },
         openLink = { pressed += "Post ${it.id}" },
+        openSettings = { pressed += "Ustawienia" },
     )
 
     private fun show(vararg downloads: Download) {
@@ -217,6 +218,13 @@ class HistoryScreenTest {
         history = History.of(listOf(finished(1)))
         rule.onNodeWithText("example.com/video/1").assertIsDisplayed()
         rule.onAllNodes(isSelectable()).assertCountEquals(0)
+    }
+
+    @Test
+    fun settingsAreInTheTopBar() {
+        show()
+        rule.onNodeWithContentDescription("Ustawienia").performClick()
+        assertEquals(listOf("Ustawienia"), pressed)
     }
 
     @Test

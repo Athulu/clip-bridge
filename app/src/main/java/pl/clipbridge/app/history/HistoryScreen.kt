@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -31,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +44,7 @@ import pl.clipbridge.app.downloads.Download
 import pl.clipbridge.app.downloads.Platform
 import pl.clipbridge.app.label
 
-/** To, co użytkownik może zrobić na kartach. */
+/** To, co użytkownik może zrobić na kartach i w górnym pasku. */
 @Immutable
 class HistoryActions(
     val cancel: (Download) -> Unit,
@@ -50,6 +53,7 @@ class HistoryActions(
     val play: (Download) -> Unit,
     val send: (Download) -> Unit,
     val openLink: (Download) -> Unit,
+    val openSettings: () -> Unit,
 )
 
 /** Główny ekran aplikacji. Zanim baza odpowie, [history] jest null i lista się nie pokazuje. */
@@ -67,6 +71,11 @@ fun HistoryScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = actions.openSettings) {
+                        Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.settings))
+                    }
+                },
                 scrollBehavior = scrollBehavior,
             )
         },

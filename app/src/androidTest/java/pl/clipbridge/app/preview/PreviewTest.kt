@@ -212,7 +212,7 @@ class PreviewTest {
             waitUntil("post") { synchronized(opened) { opened.isNotEmpty() } }
             assertEquals(POST, opened.first().dataString)
 
-            rule.onNodeWithContentDescription("Wstecz").performClick()
+            rule.onNodeWithContentDescription("Wróć").performClick()
             waitUntil("zamknięcie") { screen.state == Lifecycle.State.DESTROYED }
         }
     }
@@ -227,7 +227,7 @@ class PreviewTest {
 
             rule.onNodeWithContentDescription("Odtwórz film").performClick()
             rule.waitUntil(10_000) { rule.onAllNodesWithText("Otwórz oryginalny link").fetchSemanticsNodes().isNotEmpty() }
-            rule.onNodeWithContentDescription("Wstecz").performClick()
+            rule.onNodeWithContentDescription("Wróć").performClick()
             rule.waitUntil(10_000) { rule.onAllNodesWithText("Otwórz oryginalny link").fetchSemanticsNodes().isEmpty() }
             rule.onNodeWithContentDescription("Odtwórz film").assertExists()
         }
