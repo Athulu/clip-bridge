@@ -231,7 +231,7 @@ Done: deleting from the card, by a swipe and from the preview, Clear all, automa
 How it works:
 
 - The file goes first, then the entry and its thumbnail. An entry whose file could not be deleted stays, so no file is left in the gallery without a trace in the app.
-- Android lets an app delete its own files without asking. Files from before a reinstall belong to nobody, so `Removal` returns a `Consent` and the screen shows the system question (`DeleteFlow`). After a refusal the entry stays.
+- Android lets an app delete its own files without asking. Files from before a reinstall belong to nobody, so `Removal` returns a `Consent` and the screen shows the system question (`DeleteFlow`). After a refusal the entry stays. Android 10 often does not allow even asking, and then the app only says that the video was not deleted.
 - Automatic deletion (`AutoDeleteWorker`) runs every hour and on launch, and counts from `completedAt`. It never asks: files that need consent stay.
 - `refreshMissing` runs each time History opens and compares entries with the gallery. A file that is only hidden from the app, because it is not its owner, does not count as missing.
 - Thumbnails without an entry are swept on launch.

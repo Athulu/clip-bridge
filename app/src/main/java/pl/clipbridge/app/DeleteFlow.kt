@@ -27,6 +27,10 @@ class DeleteFlow(private val activity: ComponentActivity) {
         val removal = app.scope.async { app.removal.work() }
         activity.lifecycleScope.launch {
             val consent = removal.await() ?: return@launch
+            if (consent.sender == null) {
+                activity.toast(R.string.delete_refused)
+                return@launch
+            }
             app.removal.awaiting = consent.ids
             question.launch(IntentSenderRequest.Builder(consent.sender).build())
         }

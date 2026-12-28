@@ -62,9 +62,11 @@ class Gallery(private val resolver: ContentResolver, private val now: () -> Long
                 resolver.delete(file, null, null)
                 false
             } catch (e: SecurityException) {
-                Log.w(TAG, "Usunięcie pliku wymaga zgody", e)
                 if (e is RecoverableSecurityException) question = e.userAction.actionIntent.intentSender
-                true
+                // Android 10 tak samo odmawia przy pliku, którego już nie ma.
+                val refuses = e is RecoverableSecurityException || belongsToOther(file)
+                if (refuses) Log.w(TAG, "Usunięcie pliku wymaga zgody", e)
+                refuses
             }
         }
         when {
@@ -95,7 +97,7 @@ class Gallery(private val resolver: ContentResolver, private val now: () -> Long
         false
     }
 
-    /** [sender] otwiera pytanie systemu. */
+    /** [sender] otwiera pytanie systemu. Android 10 nie zawsze pozwala zapytać, wtedy jest null. */
     class Refused(val files: Set<Uri>, val sender: IntentSender?)
 
     /**

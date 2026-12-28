@@ -2,6 +2,7 @@ package pl.clipbridge.app.background
 
 import android.content.ContentUris
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.core.net.toUri
@@ -131,7 +132,8 @@ class RemovalTest {
         film("a")
         val consent = checkNotNull(removal.delete(listOf("obcy", "a")))
         assertEquals(listOf("obcy"), consent.ids)
-        assertNotNull(consent.sender)
+        // Android 10 pozwala zapytać tylko o pliki, które aplikacja może czytać.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) assertNotNull(consent.sender)
         assertEquals("Odmowa zostawia wpis", setOf("obcy"), entries())
         assertEquals(setOf("obcy"), pictures())
 

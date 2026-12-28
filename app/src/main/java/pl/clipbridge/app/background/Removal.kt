@@ -11,8 +11,8 @@ import pl.clipbridge.app.downloads.Download
 import pl.clipbridge.app.downloads.DownloadRepository
 import java.io.File
 
-/** Android usunie pliki wpisów [ids] dopiero po zgodzie użytkownika w oknie z [sender]. */
-class Consent(val sender: IntentSender, val ids: List<String>)
+/** Android usunie pliki wpisów [ids] dopiero po zgodzie użytkownika w oknie z [sender]. Null, gdy nie pozwala nawet zapytać. */
+class Consent(val sender: IntentSender?, val ids: List<String>)
 
 /**
  * Usuwa pobrane filmy: plik z galerii, potem wpis i miniaturę. W tej kolejności przerwana praca zostawia
@@ -37,7 +37,7 @@ class Removal(
         val refused = gallery.remove(entries.mapNotNull { it.localPath?.toUri() })
         val (left, gone) = entries.partition { entry -> refused != null && entry.localPath?.toUri() in refused.files }
         gone.forEach { forget(it) }
-        refused?.sender?.let { sender -> Consent(sender, left.map { it.id }) }
+        refused?.let { Consent(it.sender, left.map { entry -> entry.id }) }
     }
 
     /** Wyczyść wszystko. Trwające zadania zostają. Bez [files] filmy zostają w galerii. */
