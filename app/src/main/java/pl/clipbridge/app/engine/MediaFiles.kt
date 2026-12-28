@@ -13,12 +13,13 @@ import java.io.IOException
 internal object MediaFiles {
     private const val THUMBNAIL_SIZE = 512
 
-    suspend fun inspect(file: File): MediaInspection = withContext(Dispatchers.IO) {
+    /** Null, gdy Android nie widzi w pliku wideo. */
+    suspend fun inspect(file: File): MediaInspection? = withContext(Dispatchers.IO) {
         val extractor = MediaExtractor()
         try {
             extractor.setDataSource(file.path)
             val tracks = (0 until extractor.trackCount).map(extractor::getTrackFormat)
-            val video = tracks.firstOrNull { it.mime.startsWith("video/") } ?: throw DownloadException(ErrorCode.NO_VIDEO)
+            val video = tracks.firstOrNull { it.mime.startsWith("video/") } ?: return@withContext null
             val durationUs = if (video.containsKey(DURATION)) video.getLong(DURATION) else 0
             MediaInspection(
                 videoMime = video.mime,

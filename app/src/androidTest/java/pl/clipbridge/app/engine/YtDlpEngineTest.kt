@@ -13,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,6 +103,33 @@ class YtDlpEngineTest {
         assertClip(result)
         assertTrue(result.converted)
         assertTrue("${result.sizeBytes}", result.sizeBytes <= 400_000)
+    }
+
+    /** Samsung nie widzi wideo w MP4, które X robi z GIF-ów. Emulator widzi, więc odmowę udajemy. */
+    @Test
+    fun repairsGifThatPhoneCannotRead() {
+        for (rejected in 1..2) {
+            var inspections = 0
+            val engine = YtDlpEngine(context, automaticUpdates = false, maxFileBytes = FormatSelector.MAX_FILE_BYTES) {
+                if (++inspections <= rejected) null else MediaFiles.inspect(it)
+            }
+            val result = download(server.url("video.twimg.com/tweet_video/gif.mp4"), engine)
+            assertEquals(MediaType.GIF, result.mediaType)
+            assertEquals(400 to 278, result.width to result.height)
+            assertEquals(2, result.durationSec)
+            assertFalse(result.hasAudio)
+            assertTrue(result.converted)
+            assertNotNull(BitmapFactory.decodeFile(checkNotNull(result.thumbnail).path))
+            assertEquals("Zostają tylko film i miniatura", 2, result.directory.list()!!.size)
+        }
+    }
+
+    @Test
+    fun fileThatStaysUnreadableHasNoVideo() {
+        val engine = YtDlpEngine(context, automaticUpdates = false, maxFileBytes = FormatSelector.MAX_FILE_BYTES) { null }
+        val error = assertThrows(DownloadException::class.java) { download(server.url("clip.mp4"), engine) }
+        assertEquals(ErrorCode.NO_VIDEO, error.code)
+        assertNoLeftovers()
     }
 
     @Test

@@ -25,6 +25,7 @@ class YtDlpEngine internal constructor(
     context: Context,
     private val automaticUpdates: Boolean,
     private val maxFileBytes: Long,
+    private val inspect: suspend (File) -> MediaInspection? = MediaFiles::inspect,
 ) : DownloadEngine {
     constructor(context: Context) : this(context, automaticUpdates = true, maxFileBytes = FormatSelector.MAX_FILE_BYTES)
 
@@ -173,11 +174,12 @@ class YtDlpEngine internal constructor(
     }
 
     private suspend fun finish(source: Source, directory: File, onProgress: (EngineProgress) -> Unit): DownloadResult {
-        val media = MediaFiles.inspect(source.file)
+        val original = inspect(source.file)
+        val (file, media) = if (original != null) source.file to original else repair(source.file, directory, onProgress)
         val target = File(directory, "clip.mp4")
-        val arguments = Conversion.arguments(source.file, target, media, source.file.length(), maxFileBytes)
+        val arguments = Conversion.arguments(file, target, media, file.length(), maxFileBytes)
         if (arguments == null) {
-            if (!source.file.renameTo(target)) throw IOException("Nie można zmienić nazwy pliku")
+            if (!file.renameTo(target)) throw IOException("Nie można zmienić nazwy pliku")
         } else {
             onProgress(EngineProgress.Processing(null))
             ffmpeg.run(arguments) { doneMs ->
@@ -186,11 +188,11 @@ class YtDlpEngine internal constructor(
                     onProgress(EngineProgress.Processing((doneMs.toFloat() / total).coerceIn(0f, 1f)))
                 }
             }
-            source.file.delete()
+            file.delete()
         }
 
-        val result = if (arguments == null) media else MediaFiles.inspect(target)
-        if (!result.isMp4 || !result.videoReady || !result.audioReady) {
+        val result = if (arguments == null) media else inspect(target)
+        if (result == null || !result.isMp4 || !result.videoReady || !result.audioReady) {
             throw DownloadException(ErrorCode.CONVERSION_FAILED, "Wynik: $result")
         }
         if (target.length() > maxFileBytes) throw DownloadException(ErrorCode.TOO_LARGE)
@@ -203,8 +205,33 @@ class YtDlpEngine internal constructor(
             width = result.width,
             height = result.height,
             hasAudio = result.audioMime != null,
-            converted = arguments != null,
+            converted = arguments != null || original == null,
         )
+    }
+
+    /** Przerabia plik, w którym Android nie widzi wideo. Bez tego nie pokazałaby go też galeria. */
+    private suspend fun repair(
+        source: File,
+        directory: File,
+        onProgress: (EngineProgress) -> Unit,
+    ): Pair<File, MediaInspection> {
+        onProgress(EngineProgress.Processing(null))
+        val target = File(directory, "repaired.mp4")
+        for ((attempt, arguments) in Conversion.repairs(source, target).withIndex()) {
+            try {
+                ffmpeg.run(arguments) {}
+            } catch (e: DownloadException) {
+                if (e.code != ErrorCode.CONVERSION_FAILED) throw e
+                continue
+            }
+            val media = inspect(target)
+            Log.i(TAG, "Android nie widzi wideo w pliku, naprawa ${attempt + 1}: $media")
+            if (media != null) {
+                source.delete()
+                return target to media
+            }
+        }
+        throw DownloadException(ErrorCode.NO_VIDEO, "W pliku nie ma wideo")
     }
 
     // Celowo ostrożnie: nie liczymy na to, że system zwolni pamięć podręczną innych aplikacji.

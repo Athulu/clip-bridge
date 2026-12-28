@@ -24,6 +24,17 @@ class ConversionTest {
     }
 
     @Test
+    fun repairFirstCopiesTracksAndThenEncodes() {
+        val (repack, encode) = Conversion.repairs(File("in"), File("out.mp4"))
+        assertEquals("copy", repack.after("-c"))
+        assertEquals("libx264", encode.after("-c:v"))
+        listOf(repack, encode).forEach {
+            assertEquals("in", it.after("-i"))
+            assertEquals("out.mp4", it.last())
+        }
+    }
+
+    @Test
     fun wrongAudioDoesNotReencodeVideo() {
         val result = arguments(ready.copy(audioMime = "audio/opus"))!!
         assertEquals("copy", result.after("-c:v"))
