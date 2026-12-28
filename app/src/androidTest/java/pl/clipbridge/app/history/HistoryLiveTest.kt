@@ -82,6 +82,19 @@ class HistoryLiveTest {
     }
 
     @Test
+    fun fileDeletedOutsideTheAppIsNoticedOnOpenScreen() {
+        engine.finish(LINK)
+        add()
+        waitFor("Downloaded")
+        val file = runBlocking { checkNotNull(entries().single().localPath).toUri() }
+        app.contentResolver.delete(file, null, null)
+        waitFor("File removed from the device")
+        rule.onNodeWithText("Download again").performClick()
+        waitFor("File removed from the device", 0)
+        waitFor("Downloaded")
+    }
+
+    @Test
     fun cancelRemovesCardAndFiles() {
         add()
         waitFor("Downloading 45%")

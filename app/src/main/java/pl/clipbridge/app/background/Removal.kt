@@ -4,6 +4,7 @@ import android.content.IntentSender
 import android.util.Log
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -61,6 +62,13 @@ class Removal(
         Log.i(TAG, "Automatyczne usuwanie: ${entries.size - (consent?.ids?.size ?: 0)} z ${entries.size}")
     }
 
+    /** Pilnuje zgodności z galerią, dopóki ekran jest widoczny. */
+    suspend fun followGallery() = gallery.changes().collect {
+        refreshMissing()
+        // Zapis filmu zmienia galerię wiele razy z rzędu.
+        delay(REFRESH_INTERVAL_MS)
+    }
+
     /** Oznacza wpisy, których plik zniknął z galerii, i te, których plik wrócił, na przykład z kosza. */
     suspend fun refreshMissing() = working.withLock {
         val files = repository.completed().mapNotNull { entry -> entry.localPath?.let { entry to it } }
@@ -84,5 +92,9 @@ class Removal(
         if (!repository.removeCompleted(entry.id)) return
         entry.thumbnailPath?.let { withContext(Dispatchers.IO) { File(it).delete() } }
         notifications.clearResult(entry.id)
+    }
+
+    private companion object {
+        const val REFRESH_INTERVAL_MS = 500L
     }
 }

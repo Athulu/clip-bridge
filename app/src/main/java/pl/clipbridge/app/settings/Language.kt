@@ -32,7 +32,10 @@ fun Context.localized(): Context = createConfigurationContext(language.configura
 fun Context.toast(@StringRes message: Int, length: Int = Toast.LENGTH_LONG) =
     Toast.makeText(applicationContext, localized().getString(message), length).show()
 
-/** Ekran w wybranym języku. Po zmianie języka tworzy się od nowa. */
+/**
+ * Ekran w wybranym języku. Po zmianie języka tworzy się od nowa.
+ * Otwarcie i zamknięcie zdejmuje powiadomienia o wynikach, bo użytkownik właśnie zajrzał do aplikacji.
+ */
 abstract class LocalizedActivity : ComponentActivity() {
     private lateinit var shown: Language
 
@@ -44,7 +47,13 @@ abstract class LocalizedActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        (application as ClipBridgeApp).notifications.clearResults()
         recreateIfLanguageChanged()
+    }
+
+    override fun onStop() {
+        (application as ClipBridgeApp).notifications.clearResults()
+        super.onStop()
     }
 
     protected fun recreateIfLanguageChanged() {

@@ -10,8 +10,8 @@ Specification: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 3. From Share to the gallery | done 2026-12-23 |
 | 4. History screen | done 2026-12-28 |
 | 5. Preview and sending from the app | done 2026-12-28 |
-| 6. Deleting and staying in sync with the gallery | in progress |
-| 7. Settings and version 1.0 | in progress |
+| 6. Deleting and staying in sync with the gallery | done 2026-12-28 |
+| 7. Settings and version 1.0 | done 2026-12-28 |
 
 Documents are in English. Comments in the code and test messages are in Polish.
 
@@ -235,7 +235,7 @@ How it works:
 - The file goes first, then the entry and its thumbnail. An entry whose file could not be deleted stays, so no file is left in the gallery without a trace in the app.
 - Android lets an app delete its own files without asking. Files from before a reinstall belong to nobody, so `Removal` returns a `Consent` and the screen shows the system question (`DeleteFlow`). After a refusal the entry stays. Android 10 often does not allow even asking, and then the app only says that the video was not deleted.
 - Automatic deletion (`AutoDeleteWorker`) runs every hour and on launch, and counts from `completedAt`. It never asks: files that need consent stay.
-- `refreshMissing` runs each time History opens and compares entries with the gallery. A file that is only hidden from the app, because it is not its owner, does not count as missing.
+- While History is visible, `followGallery` compares entries with the gallery on opening and after every change in it. A file that is only hidden from the app, because it is not its owner, does not count as missing.
 - Thumbnails without an entry are swept on launch.
 
 Decisions:
@@ -243,6 +243,8 @@ Decisions:
 - Every way of deleting a film asks first, also the swipe, because the file cannot be restored. An entry without a file is removed without a question.
 - Turning on automatic deletion asks for confirmation when some films are already older than the limit.
 - Clear all also removes failed tasks. Tasks in progress stay.
+
+Checked on the phone together with stage 7, below.
 
 ## Stage 7
 
@@ -263,3 +265,14 @@ Requested by the user on 2026-12-28:
 - The guide: four screens with X as the example. Its pictures are drawn in Compose, not screenshots, so they follow the language and dark mode and contain nobody's posts.
 - Opening the app clears result notifications and with them the count on the icon. Progress notifications do not add to the count.
 - The plus in the top left corner of History downloads a pasted link. It accepts a link without `https://` too (`findTypedLink`).
+
+Checked on the phone (Galaxy S25, Android 17, APK 1.0.38, 2026-12-28), updated from 0.2.36 with all 25 entries and files kept:
+
+- All five services and a GIF from X download with the shrunk build. No crashes.
+- Deleting with the button, a swipe and from the preview, Cancel, and Download again after the file was deleted outside the app. The system asked nothing. Clear all was opened and cancelled, because the phone holds the user's own films.
+- Language in Settings, History and notifications. The guide from Settings, and on first launch in the `perf` build. Settings survive a restart. "After 24 hours" warned about 17 older films and was cancelled.
+- The count: opening the app clears results and leaves progress. The plus: a wrong link, a link without `https://` and Paste.
+- Light and dark mode and font size 1.3, without cut texts. The preview, rotation and Signal's recipient screen.
+- Found and fixed after the check: a card did not notice at once that its file had been deleted outside the app. History now follows the gallery. An emulator test covers it.
+
+Still to check when there is a chance: waiting for Wi-Fi with mobile data off, because the phone was on Wi-Fi the whole time.

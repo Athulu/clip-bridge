@@ -10,7 +10,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
@@ -61,6 +64,10 @@ class MainActivity : LocalizedActivity() {
         if (savedInstanceState == null && BuildConfig.BUILD_TYPE == "release") {
             app.scope.launch { app.updates.checkOnLaunch() }
         }
+        // Użytkownik może usunąć film w galerii. Wersja do pomiarów ma wpisy bez plików.
+        if (BuildConfig.BUILD_TYPE != "perf") {
+            lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { app.removal.followGallery() } }
+        }
         // Instrukcja jest dla nowych użytkowników, a nie dla tych, którzy tylko zaktualizowali aplikację.
         if (wasUpdated() && !app.settings.state.value.welcomed) app.settings.change { it.copy(welcomed = true) }
         setContent {
@@ -88,19 +95,6 @@ class MainActivity : LocalizedActivity() {
                 }
             }
         }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        app.notifications.clearResults()
-        // Użytkownik mógł usunąć film w galerii. Wersja do pomiarów ma wpisy bez plików.
-        if (BuildConfig.BUILD_TYPE != "perf") app.scope.launch { app.removal.refreshMissing() }
-    }
-
-    override fun onStop() {
-        // Wyniki, które przyszły przy otwartej Historii, też są już obejrzane.
-        app.notifications.clearResults()
-        super.onStop()
     }
 
     private fun wasUpdated(): Boolean = packageManager.getPackageInfo(packageName, 0).run { lastUpdateTime > firstInstallTime }

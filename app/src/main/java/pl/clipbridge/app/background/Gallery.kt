@@ -5,11 +5,16 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.IntentSender
+import android.database.ContentObserver
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import pl.clipbridge.app.downloads.Platform
 import java.io.File
@@ -87,6 +92,18 @@ class Gallery(private val resolver: ContentResolver, private val now: () -> Long
         } ?: return@withContext null
         files.filter { it !in own && !belongsToOther(it) }.toSet()
     }
+
+    /** Daje znać na początku i po każdej zmianie wśród filmów w telefonie. */
+    fun changes(): Flow<Unit> = callbackFlow {
+        val observer = object : ContentObserver(null) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(Unit)
+            }
+        }
+        resolver.registerContentObserver(MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), true, observer)
+        trySend(Unit)
+        awaitClose { resolver.unregisterContentObserver(observer) }
+    }.conflate()
 
     private fun belongsToOther(file: Uri): Boolean = try {
         resolver.openFileDescriptor(file, "r")?.close()
