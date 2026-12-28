@@ -8,7 +8,7 @@ Specyfikacja: https://claude.ai/artifact/88XNDwZzTUGnCE6tkuvMHf
 | 1. Silnik pobierania w telefonie | ukończony 2026-12-23 |
 | 2. Baza i logika zadań | ukończony 2026-12-23 |
 | 3. Od Udostępnij do galerii | ukończony 2026-12-23 |
-| 4. Ekran Historii | w toku, wstrzymany 2026-12-23 (PR #5) |
+| 4. Ekran Historii | ukończony 2026-12-28 |
 | 5. Podgląd i wysyłka z aplikacji | nie zaczęty |
 | 6. Usuwanie i zgodność z galerią | nie zaczęty |
 | 7. Ustawienia i wersja 1.0 | nie zaczęty |
@@ -154,9 +154,35 @@ Zostało do sprawdzenia przy okazji:
 - Dźwięk z Facebooka: nadal brakuje publicznego filmu, który na pewno ma dźwięk.
 - Udostępnienie z prawdziwej aplikacji oraz obejrzenie filmu na telefonie (etap 5).
 
-## Etap 4 (w toku)
+## Etap 4
 
-Wstrzymany 2026-12-23 na prośbę użytkownika. Kod ekranu jest gotowy w PR #5, niescalony.
+Zrobione: ekran Historii (pakiet `history`) zamiast ekranu prób. Sekcje Pobieranie i Historia pobranych, karty, miniatury, filtr po serwisie, Anuluj, Ponów, Usuń przy nieudanym zadaniu, pusta lista, tryb jasny i ciemny.
 
-- CI 20: budowanie i emulator z API 36 przeszły. Na API 29 nie przeszedł `sharedLinkEndsInGallery`: test sprawdzał folder roboczy, zanim aplikacja zdążyła go usunąć. Poprawka testu jest w ostatnim commicie, jeszcze niepotwierdzona.
-- Zostało: zielone CI, sprawdzenie na telefonie (postęp na żywo oraz płynność 500 wpisów na APK `perf`, start od `SeedActivity`), opis etapu w tym pliku, scalenie.
+Jak działa:
+
+- `HistoryViewModel` dzieli wpisy z bazy na dwie sekcje (`History.of`). Anulowane zadanie znika z ekranu od razu, a z bazy po sprzątnięciu plików.
+- Przyciski wywołują `DownloadQueue` w zakresie aplikacji, więc zamknięcie ekranu nie przerywa sprzątania. Nowa metoda to `removeFailed`.
+- Pierwszy element listy to pusty odstęp. Lista trzyma się pierwszego widocznego elementu, więc bez niego nowe zadanie dodane na górze chowałoby się nad ekranem.
+- Miniatury są zmniejszane przy odczycie, a w pamięci zostają tylko ostatnio oglądane (do 24 MB).
+- Filtr dotyczy tylko pobranych i pojawia się przy co najmniej dwóch serwisach.
+
+Decyzje:
+
+- Kolejność według czasu dodania (`createdAt`), a na karcie jest czas zapisania (`completedAt`).
+- Ikony serwisów pochodzą z Simple Icons (CC0).
+- Numer wersji i ręczna aktualizacja silnika zniknęły razem z ekranem prób. Wrócą w Ustawieniach (etap 7). Automatyczna aktualizacja działa dalej.
+- `MainActivity` ma `singleTop`, żeby dotknięcie powiadomienia nie otwierało drugiej Historii.
+- Typ `perf` to wydanie bez silnika, z osobnym identyfikatorem. `SeedActivity` tworzy w nim 500 wpisów z miniaturami. CI wystawia go jako `clip-bridge-perf-<numer>`. Służy do mierzenia płynności: `adb shell dumpsys gfxinfo pl.clipbridge.app.perf`.
+
+Sprawdzone na telefonie (Galaxy S25, Android 17, APK 0.1.21, 2026-12-28), aktualizacja z 0.1.15 zachowała Historię:
+
+- Postęp na żywo, bez dotykania ekranu. YouTube Shorts: karta po 0,1 s, „Pobieranie 6%” po 16,7 s, „88%” pół sekundy później, gotowa karta po 18,3 s. Wcześniej silnik odczytuje informacje o filmie i pasek jest nieokreślony. Przy krótkich filmach procent widać więc tylko przez chwilę.
+- Facebook z ograniczeniem wiekowym: „Nie udało się” z powodem, Ponów próbuje jeszcze raz, Usuń zdejmuje kartę.
+- Anuluj podczas odczytu informacji: karta znika, w galerii nie ma nowego pliku. Przerwanie w trakcie pobierania pliku sprawdzają testy na emulatorze.
+- Miniatury, filtr, tryb jasny i ciemny: poprawne. Bez awarii w logach.
+- 500 wpisów (APK `perf`, 120 Hz, czyli 8,3 ms na klatkę): pierwsze przewijanie 1,5% opóźnionych klatek, następne od 0,3% do 1,1%. 95% klatek zajmuje najwyżej 7 ms, a 99% najwyżej 9 ms.
+
+Zostaje na później:
+
+- Dotknięcie ukończonej karty nic nie robi, a na karcie nie ma Wyślij na Signal (etap 5).
+- Usuwanie ukończonych wpisów, karta „Plik usunięty z urządzenia” i Wyczyść wszystko (etap 6). Przycisk Ustawienia (etap 7).
